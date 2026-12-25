@@ -50,4 +50,5 @@ jobs:
       - name: Tell Bing and other IndexNow search engines
         if: github.event_name != 'schedule'
         continue-on-error: true
-        run: curl -sS -o /dev/null -w '%{http_code}\n' -H 'content-type: application/json; charset=utf-8' --data @indexnow.json https://api.indexnow.org/indexnow
+        run: |
+          curl -sS -o /dev/null -w '%{http_code}\n' -H 'content-type: application/json; charset=utf-8' --data @indexnow.json https://api.indexnow.org/indexnow
