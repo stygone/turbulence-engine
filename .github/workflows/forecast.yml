@@ -22,7 +22,7 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       GITHUB_TOKEN: ${{ github.token }}
       # yes: the old address on GitHub Pages only sends visitors to the new one
-      REDIRECT: 'no'
+      REDIRECT: 'yes'
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

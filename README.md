@@ -5,7 +5,7 @@ World forecast of turbulence at cruising altitude, calculated from the open NOAA
 **Not for flight planning or navigation.** This is general information for passengers. Pilots and dispatchers use official products.
 
 ## Website
-https://stygone.github.io/turbulence-engine/ (moving to https://turbulence-forecast.pages.dev/) shows the forecast for any flight, in English, Polish, German, Spanish and French. `site/` holds the page, `build-site.js` builds it.
+https://turbulence-forecast.pages.dev/ shows the forecast for any flight, in English, Polish, German, Spanish and French. `site/` holds the page, `build-site.js` builds it.
 
 ## Data
 The newest forecast is on the [`data`](../../tree/data) branch: `index.json` plus one file per time step (every 3 hours, 48 hours ahead).
