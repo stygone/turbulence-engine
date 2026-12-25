@@ -1,0 +1,12 @@
+const test=require('node:test'),assert=require('node:assert'),R=require('../site/route.js');
+const LHR=[51.47,-.46],JFK=[40.64,-73.78],HND=[35.55,139.78],LAX=[33.94,-118.41];
+const ix={levels:[300,340,380],ni:360,nj:181,scale:250,times:[0,3,6,9,12,15].map(h=>({valid:new Date(Date.UTC(2026,0,1,h)).toISOString()}))};
+const flat=v=>new Uint8Array(3*181*360).fill(v);
+test('distance and flight time London to New York',()=>{const d=R.dist(LHR,JFK);assert.ok(Math.abs(d-5540)<30);assert.ok(R.total(d)>380&&R.total(d)<460)});
+test('Pacific route stays in the north and crosses the date line',()=>{for(let t=0;t<=1;t+=.1){const[a]=R.along(HND,LAX,t);assert.ok(a>33&&a<55)}});
+test('local time to UTC, winter, summer and half-hour zones',()=>{assert.equal(R.toUTC('2026-12-26','11:00','America/New_York'),Date.UTC(2026,11,26,16));assert.equal(R.toUTC('2026-07-01','11:00','Europe/Warsaw'),Date.UTC(2026,6,1,9));assert.equal(R.toUTC('2026-12-26','05:30','Asia/Kolkata'),Date.UTC(2026,11,26,0))});
+test('calm world gives a calm flight',()=>{const f=R.forecast(ix,()=>flat(20),LHR,JFK,Date.UTC(2026,0,1,1));assert.equal(f.max,0);assert.equal(f.seg.length,3);assert.equal(f.seg[0].c,-1)});
+test('a rough band over the Atlantic shows up in the right place and time',()=>{const g=flat(20);for(let k=0;k<3;k++)for(let j=0;j<181;j++)for(let i=325;i<332;i++)g[(k*181+j)*360+i]=220;const f=R.forecast(ix,()=>g,LHR,JFK,Date.UTC(2026,0,1,1)),r=f.seg.filter(s=>s.c===3);assert.equal(r.length,1);for(const p of r[0].pts)assert.ok(p.lon>-37&&p.lon<-26);assert.ok(r[0].from>100&&r[0].to<230)});
+test('steps are blended in time',()=>{const f=R.forecast(ix,i=>flat(i?200:0),LHR,JFK,Date.UTC(2026,0,1,0));const c=f.pts.filter(p=>p.cruise);assert.ok(c[0].v<.2&&c[c.length-1].v>.75)});
+test('grid values at a point and level',()=>{const g=flat(0);g[(1*181+40)*360+0]=250;assert.equal(R.value(ix,g,340,50,0),1);assert.equal(R.value(ix,g,340,50,-1),0);assert.ok(Math.abs(R.value(ix,g,340,50,-.5)-.5)<1e-9);assert.ok(Math.abs(R.value(ix,g,360,50,0)-.5)<1e-9);assert.ok(R.value(ix,g,400,50,0)===0)});
+test('coverage window',()=>{const d=R.dist(LHR,JFK);assert.ok(R.covered(ix,Date.UTC(2026,0,1,1),d));assert.ok(!R.covered(ix,Date.UTC(2026,0,1,12),d))});
