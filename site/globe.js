@@ -1,7 +1,7 @@
 // A small WebGL2 globe for the turbulence pages, written for this site: Earth with day and night, rough air as
 // layers of haze, a flight path with a plane, and pins. No library. Returns null when WebGL2 is not available.
 window.Globe=function(cv,{land,airports,shift=()=>[0,0],fade=()=>[-2,-1],still=false,onframe,only=false,min=.16,max=5}){
-const gl=cv.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true,powerPreference:'low-power'});if(!gl)return null;
+const gl=cv.getContext('webgl2',{alpha:true,antialias:(devicePixelRatio||1)<1.6,premultipliedAlpha:true,powerPreference:'low-power'});if(!gl)return null;
 const D=Math.PI/180,calm=still||matchMedia('(prefers-reduced-motion:reduce)').matches;
 // vectors
 const V=(a,b)=>{const p=a*D,l=b*D;return[Math.cos(p)*Math.sin(l),Math.sin(p),Math.cos(p)*Math.cos(l)]},add=(a,b,k=1)=>[a[0]+b[0]*k,a[1]+b[1]*k,a[2]+b[2]*k],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],len=a=>Math.hypot(...a),nor=a=>mul(a,1/(len(a)||1)),mix=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t);
@@ -15,12 +15,13 @@ E=prog(`in vec2 p;out vec2 q;void main(){q=p;gl_Position=vec4(p,0.,1.);}`,`in ve
 uniform vec3 C,X,Y,Z,S,P;uniform vec2 K,H,F;uniform float px,T,mx,haze,shadow,ch;uniform sampler2D land,ga,gb;uniform sampler3D nz;
 vec2 uv(vec3 n){return vec2(atan(n.x,n.z)*.159154943+.5,.5-asin(clamp(n.y,-1.,1.))*.318309886);}
 vec2 hit(vec3 d,float r){float b=dot(C,d),c=dot(C,C)-r*r,h=b*b-c;if(h<0.)return vec2(-1.);h=sqrt(h);return vec2(-b-h,-b+h);}
-vec4 air(vec3 w,float k,float fade){vec3 n=normalize(w);vec2 t=uv(n);float v=mix(textureLod(ga,t,0.).r,textureLod(gb,t,0.).r,mx);
+vec4 air(vec3 w,float k,float fade){vec3 n=normalize(w);vec2 t=uv(n);float v=mix(textureLod(ga,t,0.).r,textureLod(gb,t,0.).r,mx);if(v<.17)return vec4(0.);
  float s=mix(texture(nz,n*5.+vec3(T*.006,0.,T*.004)).r*.6+texture(nz,n*17.-vec3(0.,T*.012,0.)).r*.4,texture(nz,n*21.+vec3(0.,k*.9,T*.01)).r*.6+texture(nz,n*67.+vec3(T*.02,k*2.,0.)).r*.4,ch);
  float e=v+(s-.5)*mix(.2,.62,ch)-abs(k-.45)*.2;float a=smoothstep(.27,.6,e)*fade;
  vec3 c=mix(vec3(.62,.84,1.),vec3(1.,.74,.16),smoothstep(.4,.5,v));c=mix(c,vec3(1.,.3,.18),smoothstep(.56,.68,v));
  return vec4(c,a*mix(.13,.34,smoothstep(.36,.6,v))*mix(1.,.62,ch));}
-void main(){vec3 d=normalize(X*(q.x-H.x)*K.x+Y*(q.y-H.y)*K.y+Z);vec2 g=hit(d,1.);vec3 col=vec3(0.);float al=0.;
+float field(vec3 w){vec2 t=uv(normalize(w));return mix(textureLod(ga,t,0.).r,textureLod(gb,t,0.).r,mx);}
+void main(){if(q.x*.5+.5<F.x){o=vec4(0.);return;}vec3 d=normalize(X*(q.x-H.x)*K.x+Y*(q.y-H.y)*K.y+Z);vec2 g=hit(d,1.);vec3 col=vec3(0.);float al=0.;
  float b=-dot(C,d);vec3 near=C+d*max(b,0.);float m=length(near);
  if(g.x>0.){vec3 n=C+d*g.x;float lod=log2(max(1.,g.x*px*652./max(.12,-dot(n,d))));vec4 l=textureLod(land,uv(n),lod);
   float w=clamp(.5+.5*(l.r-.5)/max(.02,.22-lod*.01),0.,1.);float day=smoothstep(-.14,.22,dot(n,S));float up=max(0.,dot(n,S));
@@ -30,8 +31,9 @@ void main(){vec3 d=normalize(X*(q.x-H.x)*K.x+Y*(q.y-H.y)*K.y+Z);vec2 g=hit(d,1.)
   float rim=pow(1.-max(0.,-dot(n,d)),3.);col=mix(col,mix(vec3(.14,.3,.7),vec3(.62,.82,1.),day),rim*.75);
   float sd=length(n-P);col*=1.-shadow*.45*smoothstep(1.,.2,sd/(shadow*.05+1e-5));al=1.;}
  else{float day=smoothstep(-.3,.3,dot(normalize(near),S));float a=exp(-(m-1.)*26.)*.75*step(0.,b)*mix(.5,1.,day);col=mix(vec3(.25,.45,.95),vec3(.72,.88,1.),day)*a;al=a;}
- if(haze>0.){const int N=13;float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 c=vec3(0.);float a=0.;
-  for(int i=N-1;i>=0;i--){float k=(float(i)+jt)/float(N);vec2 h=hit(d,1.006+haze*k);if(h.x>0.){vec3 w=C+d*h.x;vec4 s=air(w,k,smoothstep(.02,.3,-dot(normalize(w),d)));c+=(1.-a)*s.rgb*s.a;a+=(1.-a)*s.a;}else if(h.y>0.&&g.x<=0.&&dot(C,C)<(1.006+haze*k)*(1.006+haze*k)){vec4 s=air(C+d*h.y,k,.5);c+=(1.-a)*s.rgb*s.a;a+=(1.-a)*s.a;}}
+ float top=0.;if(haze>0.){for(int i=0;i<3;i++){vec2 h=hit(d,1.006+haze*float(i)*.5);float t=h.x>0.?h.x:h.y;if(t>0.)top=max(top,field(C+d*t));}}
+ if(top>.2){const int N=13;float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 c=vec3(0.);float a=0.;
+  for(int i=N-1;i>=0;i--){float k=(float(i)+jt)/float(N);vec2 h=hit(d,1.006+haze*k);if(h.x>0.){vec3 w=C+d*h.x;vec4 s=air(w,k,smoothstep(.02,.3,-dot(normalize(w),d)));c+=(1.-a)*s.rgb*s.a;a+=(1.-a)*s.a;}else if(h.y>0.&&g.x<=0.&&dot(C,C)<(1.006+haze*k)*(1.006+haze*k)){vec4 s=air(C+d*h.y,k,.5);c+=(1.-a)*s.rgb*s.a;a+=(1.-a)*s.a;}if(a>.97)break;}
   col=col*(1.-a)+c;al=al*(1.-a)+a;}
  o=vec4(col,al)*smoothstep(F.x,F.y,q.x*.5+.5);}`);
 M=prog(`in vec3 p;in vec4 c;out vec4 k;out vec3 w;uniform mat4 VP;uniform vec3 O,A,B,G;uniform float s,bend;
