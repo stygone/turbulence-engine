@@ -1,6 +1,6 @@
 // A small WebGL2 globe for the turbulence pages, written for this site: Earth with day and night, rough air as
 // layers of haze, a flight path with a plane, and pins. No library. Returns null when WebGL2 is not available.
-window.Globe=function(cv,{land,airports,shift=()=>[0,0],still=false,onframe,only=false,min=.16,max=5}){
+window.Globe=function(cv,{land,airports,shift=()=>[0,0],fade=()=>[-2,-1],still=false,onframe,only=false,min=.16,max=5}){
 const gl=cv.getContext('webgl2',{alpha:true,antialias:true,premultipliedAlpha:true,powerPreference:'low-power'});if(!gl)return null;
 const D=Math.PI/180,calm=still||matchMedia('(prefers-reduced-motion:reduce)').matches;
 // vectors
@@ -12,7 +12,7 @@ const sh=(t,s)=>{const o=gl.createShader(t);gl.shaderSource(o,'#version 300 es\n
 const prog=(v,f)=>{const p=gl.createProgram();gl.attachShader(p,sh(gl.VERTEX_SHADER,v));gl.attachShader(p,sh(gl.FRAGMENT_SHADER,f));gl.bindAttribLocation(p,0,'p');gl.bindAttribLocation(p,1,'c');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i--;){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}return{p,u}};
 let E,M;try{
 E=prog(`in vec2 p;out vec2 q;void main(){q=p;gl_Position=vec4(p,0.,1.);}`,`in vec2 q;out vec4 o;
-uniform vec3 C,X,Y,Z,S,P;uniform vec2 K,H;uniform float px,T,mx,haze,shadow,ch;uniform sampler2D land,ga,gb;uniform sampler3D nz;
+uniform vec3 C,X,Y,Z,S,P;uniform vec2 K,H,F;uniform float px,T,mx,haze,shadow,ch;uniform sampler2D land,ga,gb;uniform sampler3D nz;
 vec2 uv(vec3 n){return vec2(atan(n.x,n.z)*.159154943+.5,.5-asin(clamp(n.y,-1.,1.))*.318309886);}
 vec2 hit(vec3 d,float r){float b=dot(C,d),c=dot(C,C)-r*r,h=b*b-c;if(h<0.)return vec2(-1.);h=sqrt(h);return vec2(-b-h,-b+h);}
 vec4 air(vec3 w,float k,float fade){vec3 n=normalize(w);vec2 t=uv(n);float v=mix(textureLod(ga,t,0.).r,textureLod(gb,t,0.).r,mx);
@@ -33,12 +33,12 @@ void main(){vec3 d=normalize(X*(q.x-H.x)*K.x+Y*(q.y-H.y)*K.y+Z);vec2 g=hit(d,1.)
  if(haze>0.){const int N=13;float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 c=vec3(0.);float a=0.;
   for(int i=N-1;i>=0;i--){float k=(float(i)+jt)/float(N);vec2 h=hit(d,1.006+haze*k);if(h.x>0.){vec3 w=C+d*h.x;vec4 s=air(w,k,smoothstep(.02,.3,-dot(normalize(w),d)));c+=(1.-a)*s.rgb*s.a;a+=(1.-a)*s.a;}else if(h.y>0.&&g.x<=0.&&dot(C,C)<(1.006+haze*k)*(1.006+haze*k)){vec4 s=air(C+d*h.y,k,.5);c+=(1.-a)*s.rgb*s.a;a+=(1.-a)*s.a;}}
   col=col*(1.-a)+c;al=al*(1.-a)+a;}
- o=vec4(col,al);}`);
+ o=vec4(col,al)*smoothstep(F.x,F.y,q.x*.5+.5);}`);
 M=prog(`in vec3 p;in vec4 c;out vec4 k;out vec3 w;uniform mat4 VP;uniform vec3 O,A,B,G;uniform float s,bend;
-void main(){float z=abs(p.z);vec3 q=p;q.y+=bend*z*z*step(.06,z);w=O+(A*q.x+B*q.y+G*q.z)*s;k=c;gl_Position=VP*vec4(w,1.);}`,`in vec4 k;in vec3 w;out vec4 o;uniform vec3 C,S;uniform float lit,free;
+void main(){float z=abs(p.z);vec3 q=p;q.y+=bend*z*z*step(.06,z);w=O+(A*q.x+B*q.y+G*q.z)*s;k=c;gl_Position=VP*vec4(w,1.);}`,`in vec4 k;in vec3 w;out vec4 o;uniform vec3 C,S;uniform float lit,free,W;uniform vec2 F;
 void main(){vec3 d=w-C;float L=length(d);d/=L;if(free<.5){float b=dot(C,d),h=b*b-dot(C,C)+.9992;if(h>0.&&-b-sqrt(h)>0.&&-b-sqrt(h)<L)discard;}
  vec3 c=k.rgb;if(lit>.5){vec3 n=normalize(cross(dFdx(w),dFdy(w)));float f=dot(n,S)*.5+.5;c*=mix(.5,1.08,f);}
- o=vec4(c*k.a,k.a);}`)}catch(e){console.error(e);return null}
+ o=vec4(c*k.a,k.a)*smoothstep(F.x,F.y,gl_FragCoord.x/W);}`)}catch(e){console.error(e);return null}
 // textures
 const tex=(u,t=gl.TEXTURE_2D)=>{const x=gl.createTexture();gl.activeTexture(gl.TEXTURE0+u);gl.bindTexture(t,x);return x};
 gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
@@ -96,10 +96,10 @@ let scale=Math.min(devicePixelRatio||1,1.75),slow=0,last=0,raf=0,t0=performance.
 function size(){const w=Math.max(2,Math.round(cv.clientWidth*scale)),h=Math.max(2,Math.round(cv.clientHeight*scale));if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}}
 function draw(now){size();camera();const T=calm?3:(now-t0)/1000,c=cam;gl.viewport(0,0,cv.width,cv.height);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);gl.disable(gl.DEPTH_TEST);gl.disable(gl.CULL_FACE);
  let q=null,P=[0,0,0],ps=0;if(route){q=at(fly);ps=Math.max(.028,Math.min(.12,route.an*.125))*(1-chase)+chase*(route.h*1.15+.012);P=mul(q.v,1.002+route.h*rise(fly)+ps*.05)}
- gl.useProgram(E.p);let u=E.u;for(const k of'CXYZ')gl.uniform3fv(u[k],c[k]);gl.uniform3fv(u.S,sun);gl.uniform3fv(u.P,q?q.v:[9,9,9]);gl.uniform1f(u.shadow,q?ps*9:0);gl.uniform2fv(u.K,c.K);gl.uniform2fv(u.H,c.H);gl.uniform1f(u.px,c.px);gl.uniform1f(u.T,T);gl.uniform1f(u.ch,chase);gl.uniform1f(u.mx,mx);gl.uniform1f(u.haze,ga&&hazeOn?(route?route.h*1.25+.004:.04):0);
+ gl.useProgram(E.p);let u=E.u;for(const k of'CXYZ')gl.uniform3fv(u[k],c[k]);gl.uniform3fv(u.S,sun);gl.uniform3fv(u.P,q?q.v:[9,9,9]);gl.uniform1f(u.shadow,q?ps*9:0);gl.uniform2fv(u.K,c.K);gl.uniform2fv(u.H,c.H);gl.uniform1f(u.px,c.px);gl.uniform1f(u.T,T);const fd=fade();gl.uniform2fv(u.F,fd);gl.uniform1f(u.ch,chase);gl.uniform1f(u.mx,mx);gl.uniform1f(u.haze,ga&&hazeOn?(route?route.h*1.25+.004:.04):0);
  for(const[n,i]of[['land',0],['ga',1],['gb',2],['nz',3]])gl.uniform1i(u[n],i);if(ga){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,ga);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,gb||ga)}
  gl.bindVertexArray(quad.v);gl.drawArrays(gl.TRIANGLES,0,3);
- gl.enable(gl.DEPTH_TEST);gl.useProgram(M.p);u=M.u;gl.uniformMatrix4fv(u.VP,false,c.m);gl.uniform3fv(u.C,c.C);gl.uniform3fv(u.S,nor(add(mul(c.Y,1),c.Z,-.5)));gl.uniform1f(u.free,0);const base=()=>{gl.uniform3f(u.O,0,0,0);gl.uniform3f(u.A,1,0,0);gl.uniform3f(u.B,0,1,0);gl.uniform3f(u.G,0,0,1);gl.uniform1f(u.s,1);gl.uniform1f(u.bend,0)};base();
+ gl.enable(gl.DEPTH_TEST);gl.useProgram(M.p);u=M.u;gl.uniformMatrix4fv(u.VP,false,c.m);gl.uniform3fv(u.C,c.C);gl.uniform3fv(u.S,nor(add(mul(c.Y,1),c.Z,-.5)));gl.uniform1f(u.free,0);gl.uniform2fv(u.F,fd);gl.uniform1f(u.W,cv.width);const base=()=>{gl.uniform3f(u.O,0,0,0);gl.uniform3f(u.A,1,0,0);gl.uniform3f(u.B,0,1,0);gl.uniform3f(u.G,0,0,1);gl.uniform1f(u.s,1);gl.uniform1f(u.bend,0)};base();
  if(route){gl.uniform1f(u.lit,0);if(chase<.3){gl.depthMask(false);gl.bindVertexArray(wall.v);gl.drawArrays(gl.TRIANGLES,0,wall.n);gl.depthMask(true)}gl.uniform1f(u.lit,1);const tb=chase>.45?thin:tube;gl.bindVertexArray(tb.v);gl.drawArrays(gl.TRIANGLES,0,tb.n);
   const a=at(Math.min(route.min,fly+.6)),b=at(Math.max(0,fly-.6)),pa=mul(a.v,1.002+route.h*rise(Math.min(route.min,fly+.6))),pb=mul(b.v,1.002+route.h*rise(Math.max(0,fly-.6)));let f=nor(add(pa,pb,-1));const sd=nor(cross(f,q.v));let up=cross(sd,f);const k=calm?0:[0,.35,1,2][Math.max(0,q.c)]*(chase>.5?1:.7),j=(x,y)=>k*(Math.sin(T*x)+Math.sin(T*y+1.7));const ro=j(5.1,7.7)*.075,pi=j(6.3,9.1)*.03,bo=j(7.9,11.3)*.02*ps;up=nor(add(up,sd,ro));f=nor(add(f,up,pi));const sd2=nor(cross(f,up));up=cross(sd2,f);
   gl.uniform3fv(u.O,add(P,q.v,bo));gl.uniform3fv(u.A,f);gl.uniform3fv(u.B,up);gl.uniform3fv(u.G,sd2);gl.uniform1f(u.s,ps);gl.uniform1f(u.bend,.14+j(8.7,12.1)*.07);gl.bindVertexArray(plane.v);gl.drawArrays(gl.TRIANGLES,0,plane.n)}
@@ -130,5 +130,5 @@ const api={wake,project,V,
  place(x,y){const u=(x/cv.clientWidth*2-1-cam.H[0])*cam.K[0],v=(1-y/cv.clientHeight*2-cam.H[1])*cam.K[1],d=nor(add(add(mul(cam.X,u),cam.Y,v),cam.Z)),b=dot(cam.C,d),h=b*b-dot(cam.C,cam.C)+1;if(h<0)return null;const n=add(cam.C,d,-b-Math.sqrt(h));return[Math.asin(n[1])/D,Math.atan2(n[0],n[2])/D]},
  // the plane alone, seen from the front, with bending wings
  model(bend,turn,pitch=.12){size();const w=cv.width,h=cv.height;gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);const f=.122,ky=w/h>1.9?f:f*1.9/(w/h),kx=ky*w/h,ne=.1,fa=9,A=(fa+ne)/(ne-fa),B=2*fa*ne/(ne-fa),C=[2.55*Math.cos(pitch),2.55*Math.sin(pitch),0],Z=nor(mul(C,-1)),X=nor(cross(Z,[0,1,0])),Y=cross(X,Z),o=v=>-dot(v,C),x=mul(X,1/kx),y=mul(Y,1/ky);gl.useProgram(M.p);const u=M.u;gl.uniformMatrix4fv(u.VP,false,[x[0],y[0],-A*Z[0],Z[0],x[1],y[1],-A*Z[1],Z[1],x[2],y[2],-A*Z[2],Z[2],o(x),o(y),-A*o(Z)+B,o(Z)]);
-  gl.uniform3fv(u.C,C);gl.uniform3fv(u.S,nor([.5,1,.35]));gl.uniform1f(u.free,1);gl.uniform1f(u.lit,1);gl.uniform3f(u.O,0,-.05-bend*.05,0);gl.uniform3f(u.A,Math.cos(turn),0,Math.sin(turn));gl.uniform3f(u.B,0,1,0);gl.uniform3f(u.G,-Math.sin(turn),0,Math.cos(turn));gl.uniform1f(u.s,1);gl.uniform1f(u.bend,bend);gl.disable(gl.BLEND);gl.bindVertexArray(plane.v);gl.drawArrays(gl.TRIANGLES,0,plane.n)}};
+  gl.uniform3fv(u.C,C);gl.uniform3fv(u.S,nor([.5,1,.35]));gl.uniform1f(u.free,1);gl.uniform2f(u.F,-2,-1);gl.uniform1f(u.W,w);gl.uniform1f(u.lit,1);gl.uniform3f(u.O,0,-.05-bend*.05,0);gl.uniform3f(u.A,Math.cos(turn),0,Math.sin(turn));gl.uniform3f(u.B,0,1,0);gl.uniform3f(u.G,-Math.sin(turn),0,Math.cos(turn));gl.uniform1f(u.s,1);gl.uniform1f(u.bend,bend);gl.disable(gl.BLEND);gl.bindVertexArray(plane.v);gl.drawArrays(gl.TRIANGLES,0,plane.n)}};
 return api};
