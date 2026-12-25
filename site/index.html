@@ -70,7 +70,7 @@ section{padding:44px 0}
 @media(max-width:800px){.two{grid-template-columns:minmax(0,1fr);gap:24px}.read .in{min-height:170px;gap:4px 14px;align-items:start}#rt{font-size:24px;min-width:88px;padding:12px 8px 8px}}
 </style>
 <div class="read"><div class="in"><input type="range" id="scrub" min="0" max="1000" value="0" data-l="profile"><div id="rt"></div><div><div id="rl"></div><div id="rf"></div></div></div></div>
-<section><div class="in two"><div><canvas id="map"></canvas><p class="soft" id="mn"></p></div><div><h2 data-t="map"></h2><ul class="key" id="key"></ul><p class="soft" data-t="climbNote"></p></div></div></section>
+<section><div class="in two"><div><canvas id="map"></canvas><p class="soft" id="mn"></p></div><div><h2 data-t="map"></h2><ul class="key" id="key"></ul><p class="soft" data-t="climbNote"></p><!--MAPLINK--></div></div></section>
 <!--ROUTE-->
 <style>
 .load{background:light-dark(#eaf1ff,#101f45)}
@@ -84,6 +84,8 @@ footer{background:var(--sky);color:#fff;padding:22px 0;font-size:15px}footer a{c
 </style>
 <section class="load"><div class="in"><h2 data-t="plane"></h2><p style="margin:12px 0 20px;max-width:70ch" data-t="planeNote"></p><div id="bars"></div><p style="margin-top:18px;font-weight:600" data-t="belt"></p></div></section>
 <section><div class="in how"><h2 data-t="how"></h2><div id="how"></div></div></section>
+<style>.faq{padding-top:0}.faq dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 40px;margin:20px 0 0}.faq dt{font-weight:800;font-size:19px;line-height:1.25}.faq dd{margin:6px 0 0}.btn{display:inline-block;background:var(--c2);color:#0d1c3d;font-weight:800;text-decoration:none;padding:12px 18px;border-radius:6px;margin-top:16px}@media(max-width:700px){.faq dl{grid-template-columns:minmax(0,1fr)}}</style>
+<section class="faq"><div class="in"><h2 data-t="faqH"></h2><dl id="faq"></dl></div></section>
 <!--LINKS-->
 <footer><div class="in"><p><span id="upd"></span>. NOAA/NCEP GFS, OurAirports, Natural Earth. <a href="https://github.com/stygone/turbulence-engine/issues" data-t="contact"></a></p><p data-t="privacy"></p></div></footer>
 <!--PAGE--><script src="text.js"></script><script src="route.js"></script>
@@ -151,10 +153,10 @@ function map(){const c=$('map');if(!F)return;const r=devicePixelRatio||1,W=c.cli
   g.font='800 16px Overpass,sans-serif';for(const[p,a,q]of[[P[0],pick.a,P[P.length-1]],[P[P.length-1],pick.b,P[0]]]){const px=X(p.lon),py=Y(p.lat);g.beginPath();g.arc(px,py,6,0,7);g.fillStyle='#1d5fd1';g.fill();g.lineWidth=3;g.strokeStyle='#fff';g.stroke();g.textAlign=p.lon<q.lon?'right':'left';const tx=Math.max(48,Math.min(W-48,px+(p.lon<q.lon?-12:12)));g.lineWidth=5;g.strokeStyle=dark?'#0a1530':'#fff';g.strokeText(a[0],tx,py+24);g.fillStyle=dark?'#fff':'#0d1c3d';g.fillText(a[0],tx,py+24)}
   $('mn').textContent=T.mapNote(clock(mid,pick.a[7]))}
 // texts
-function words(){T=TEXT[lang];document.documentElement.lang=lang;if(!PG.route)document.title=T.title;document.querySelectorAll('[data-t]').forEach(e=>{if(!PG.route||!/^(title|sub)$/.test(e.dataset.t))e.textContent=T[e.dataset.t]});$('swap').setAttribute('aria-label',T.swap);$('scrub').setAttribute('aria-label',T.profile);$('a').placeholder=$('b').placeholder=T.ph;for(const k of'ab')if(pick[k])$(k).value=label(pick[k]);
+function words(){T=TEXT[lang];document.documentElement.lang=lang;if(!PG.route)document.title=T.pt;document.querySelectorAll('[data-t]').forEach(e=>{if(!PG.route||!/^(title|sub)$/.test(e.dataset.t))e.textContent=T[e.dataset.t]});$('swap').setAttribute('aria-label',T.swap);$('scrub').setAttribute('aria-label',T.profile);$('a').placeholder=$('b').placeholder=T.ph;for(const k of'ab')if(pick[k])$(k).value=label(pick[k]);
   const CV=['light-dark(#dfeaff,#10244f);box-shadow:inset 0 0 0 1px var(--soft)','var(--c1)','var(--c2)','var(--c3)'];$('key').replaceChildren(...T.levels.map((l,i)=>el('li',{},el('i',{style:'background:'+CV[i]}),el('div',{},el('b',{},l),el('span',{},T.feel[i])))));
   const V=[1,1.5,2,2.5,3.75];$('bars').replaceChildren(...V.map((v,i)=>el('div',{className:'bar'},el('span',{},T.bars[i]),el('div',{},el('i',{style:`width:${v/3.75*80}%;background:${['var(--soft)','var(--c1)','var(--c2)','var(--c0)','var(--c0)'][i]}`}),el('b',{},v.toLocaleString(lang)+' g')))));
-  $('how').replaceChildren(...T.howText.map(t=>el('p',{},t)));if(IX)$('upd').textContent=T.updated(clock(Date.parse(IX.cycle),undefined,true));answer();profile();map()}
+  $('faq').replaceChildren(...T.faq.map(([q,a])=>el('div',{},el('dt',{},q),el('dd',{},a))));$('how').replaceChildren(...T.howText.map(t=>el('p',{},t)));if(IX)$('upd').textContent=T.updated(clock(Date.parse(IX.cycle),undefined,true));answer();profile();map()}
 // Visits are counted as downloads of a tiny file on GitHub: no cookies, no names, at most once a day per browser.
 function count(n){if(!/github\.io$/.test(location.hostname)||navigator.webdriver)return;const d=new Date().toISOString().slice(0,10);if(store.get('n-'+n)===d)return;store.set('n-'+n,d);fetch(`https://github.com/stygone/turbulence-engine/releases/download/counter/${n}.txt`,{mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{})}
 const link=()=>location.origin+location.pathname+`?from=${pick.a[0]}&to=${pick.b[0]}&d=${$('d').value}&t=${$('t').value}`;

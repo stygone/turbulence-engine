@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Turbulence map</title>
+<meta name="description" content=""><meta name="viewport" content="width=device-width,initial-scale=1">
+<!--HEAD-->
+<style>
+@font-face{font-family:Overpass;font-weight:400;font-display:swap;src:url(font/overpass-latin-400-normal.woff2)}
+@font-face{font-family:Overpass;font-weight:800;font-display:swap;src:url(font/overpass-latin-800-normal.woff2)}
+@font-face{font-family:OverpassX;font-weight:400;font-display:swap;src:url(font/overpass-latin-ext-400-normal.woff2);unicode-range:U+100-2FF,U+1E00-1EFF}
+@font-face{font-family:OverpassX;font-weight:800;font-display:swap;src:url(font/overpass-latin-ext-800-normal.woff2);unicode-range:U+100-2FF,U+1E00-1EFF}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0a1530);--ink:light-dark(#0d1c3d,#e9effc);--soft:light-dark(#4b5a7c,#a9b7d8);--line:light-dark(#c9d5ec,#2a3b68);--c1:#8fd0ff;--c2:#ffc22e;--c3:#ff5638}
+*{box-sizing:border-box;min-width:0}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Overpass,OverpassX,"Segoe UI",sans-serif;overflow-x:clip}
+h1,h2,p{margin:0}h1{font-weight:800;font-size:clamp(32px,5vw,50px);line-height:1.05}h2{font-weight:800;font-size:clamp(24px,3vw,32px);line-height:1.1}.in{max-width:1180px;margin:auto;padding:0 20px}
+button,select{font:inherit;min-height:44px;border-radius:6px;cursor:pointer}:focus-visible{outline:3px solid var(--c2);outline-offset:2px}
+header{background:linear-gradient(light-dark(#0f3f9e,#081c4a),light-dark(#1d5fd1,#0f3580));color:#fff;padding:20px 0 18px}.top{display:flex;justify-content:space-between;gap:20px;align-items:start}header p{margin-top:10px;max-width:70ch}
+#lang{background:transparent;color:#fff;border:1px solid #ffffff80;padding:0 10px;flex:none}#lang option{color:#000}
+#reg{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px}#reg button{background:#ffffff1f;color:#fff;border:1px solid #ffffff70;padding:0 14px}#reg button[aria-pressed=true]{background:#fff;color:#0f3f9e;font-weight:800}
+.ctl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:end;padding:14px 20px}.ctl label{font-size:15px;color:var(--soft);display:block}#now{font-weight:800;font-size:22px}#time{width:100%;min-height:36px;margin:0;accent-color:light-dark(#2f7be8,#5b9bff)}#lev{background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:0 10px}
+#map{display:block;width:100%;height:min(66vh,620px);cursor:crosshair;background:light-dark(#dfeaff,#10244f)}
+.key{list-style:none;margin:0;padding:16px 20px;display:flex;flex-wrap:wrap;gap:8px 24px;max-width:1180px;margin:auto}.key i{display:inline-block;width:26px;height:16px;border-radius:3px;margin-inline-end:8px;vertical-align:-2px;box-shadow:inset 0 0 0 1px #0003}
+#spot{min-height:27px;font-weight:800}section{padding:30px 0}.btn{display:inline-block;background:var(--c2);color:#0d1c3d;font-weight:800;text-decoration:none;padding:12px 18px;border-radius:6px;margin-top:16px}
+.how p+p{margin-top:12px}.how div p{max-width:75ch}.links ul{list-style:none;margin:18px 0 0;padding:0;columns:260px;column-gap:28px}.links a{color:inherit;display:block;padding:9px 0;text-underline-offset:3px}
+footer{background:light-dark(#1d5fd1,#0d2f73);color:#fff;padding:22px 0;font-size:15px}footer a{color:#fff}footer p+p{margin-top:8px}
+@media(max-width:560px){#reg{flex-wrap:nowrap;overflow-x:auto;margin-inline:-20px;padding:0 20px 6px}#reg button{flex:none}.ctl{grid-template-columns:minmax(0,1fr) auto!important}.ctl{grid-template-columns:minmax(0,1fr)}#map{height:60vh}}
+</style></head><body>
+<header><div class="in"><div class="top"><h1 data-t="mapH"></h1><select id="lang" aria-label="Language"></select></div><p data-t="mapSub"></p><div id="reg"></div></div></header>
+<div class="in ctl"><div><label for="time" data-t="when2"></label><div id="now"></div><input type="range" id="time" min="0" max="16" value="0"></div><div><label for="lev" data-t="height"></label><select id="lev"></select></div></div>
+<canvas id="map" role="img"></canvas>
+<ul class="key" id="key"></ul>
+<section><div class="in"><p id="spot" role="status"></p><!--FLIGHTLINK--></div></section>
+<section><div class="in how"><h2 data-t="how" style="margin-bottom:14px"></h2><div id="how"></div></div></section>
+<!--LINKS-->
+<footer><div class="in"><p><span id="upd"></span>. NOAA/NCEP GFS, Natural Earth. <a href="https://github.com/stygone/turbulence-engine/issues" data-t="contact"></a></p><p data-t="privacy"></p></div></footer>
+<!--PAGE--><script src="text.js"></script><script src="route.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i),PG=window.PAGE||{lang:'en',root:''},T=TEXT[PG.lang],loc=PG.lang==='en'?'en-GB':PG.lang;
+const el=(t,p={},...c)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...c);return e};
+// centre longitude, width in degrees, lowest and highest latitude
+const REG=[[10,360,-58,75],[-97,68,22,51],[-40,95,28,66],[15,62,33,68],[100,110,-10,58],[-60,85,-56,14],[140,95,-48,2]];
+let IX,LAND=[],GR={},reg=0,step=0,fl=340,spot=null;
+document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[e.dataset.t]);
+$('lang').replaceChildren(...Object.entries(TEXT).map(([k,v])=>el('option',{value:k,selected:k===PG.lang},v.lang)));$('lang').onchange=e=>location.href=PG.root+PG.alt[e.target.value];
+$('key').replaceChildren(...T.levels.map((l,i)=>el('li',{},el('i',{style:'background:'+['light-dark(#dfeaff,#10244f)','var(--c1)','var(--c2)','var(--c3)'][i]}),l)));
+$('how').replaceChildren(...T.howText.map(t=>el('p',{},t)));$('spot').textContent=T.tap;
+$('reg').replaceChildren(...T.regions.map((r,i)=>{const b=el('button',{type:'button'},r);b.setAttribute('aria-pressed',i===reg);b.onclick=()=>{reg=i;spot=null;$('spot').textContent=T.tap;[...$('reg').children].forEach((x,q)=>x.setAttribute('aria-pressed',q===i));draw()};return b}));
+$('lev').replaceChildren(...[300,340,380].map(v=>el('option',{value:v,selected:v===340},T.feet((v*100).toLocaleString(loc)))));$('lev').onchange=e=>{fl=+e.target.value;draw()};
+const time=t=>new Intl.DateTimeFormat(loc,{weekday:'long',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}).format(t);
+async function grid(i){if(!GR[i]){const r=await fetch(PG.root+'data/'+IX.times[i].file+'?'+encodeURIComponent(IX.built));if(!r.ok)throw 0;const b=new Uint8Array(await r.arrayBuffer());GR[i]=b[0]===31&&b[1]===139?new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()):b}return GR[i]}
+const my=l=>Math.log(Math.tan(Math.PI/4+l*Math.PI/360))*57.2958,inv=y=>(Math.atan(Math.exp(y/57.2958))*2-Math.PI/2)*57.2958;
+let V;function view(){const c=$('map'),W=c.clientWidth,H=c.clientHeight,[cx,w,a,b]=REG[reg],y0=my(a),y1=my(b),k=reg?Math.min(W/w,H/(y1-y0)):Math.max(W/360,H/(y1-y0));V={W,H,k,X:l=>W/2+(l-cx)*k,Y:l=>H/2-(my(l)-(y0+y1)/2)*k,lon:x=>cx+(x-W/2)/k,lat:y=>inv((y0+y1)/2-(y-H/2)/k)}}
+let job=0;async function draw(){if(!IX)return;const id=++job;$('now').textContent=time(Date.parse(IX.times[step].valid));$('map').setAttribute('aria-label',T.mapH+', '+T.regions[reg]+', '+$('now').textContent);const G=await grid(step);if(id!==job)return;view();
+  const c=$('map'),r=Math.min(2,devicePixelRatio||1),{W,H,X,Y}=V;c.width=W*r;c.height=H*r;const g=c.getContext('2d');g.scale(r,r);const dark=matchMedia('(prefers-color-scheme:dark)').matches;g.fillStyle=dark?'#10244f':'#dfeaff';g.fillRect(0,0,W,H);
+  g.fillStyle=dark?'#24396b':'#fff';g.strokeStyle=dark?'#3b5492':'#b7c7e6';g.lineWidth=.7;for(const s of[-360,0,360])for(const L of LAND){let a=1e9,b=-1e9;for(let i=0;i<L.length;i+=2){a=Math.min(a,L[i]);b=Math.max(b,L[i])}if(X(b+s)<0||X(a+s)>W)continue;g.beginPath();for(let i=0;i<L.length;i+=2)g.lineTo(X(L[i]+s),Y(Math.max(-84,Math.min(84,L[i+1]))));g.closePath();g.fill();g.stroke()}
+  const q=2,o=document.createElement('canvas');o.width=Math.ceil(W/q);o.height=Math.ceil(H/q);const og=o.getContext('2d'),im=og.createImageData(o.width,o.height),K=[[.2,86,176,255,0],[.28,86,176,255,90],[.42,110,190,250,135],[.48,255,194,46,190],[.59,255,176,46,210],[.66,255,86,56,225],[1,214,40,30,240]];
+  for(let b=0;b<o.height;b++){const lat=V.lat(b*q);for(let a=0;a<o.width;a++){const v=RT.value(IX,G,fl,lat,V.lon(a*q));if(v>.2){let n=1;while(K[n][0]<v&&n<6)n++;const A=K[n-1],B=K[n],f=(v-A[0])/(B[0]-A[0]),z=(b*o.width+a)*4;for(let c=0;c<4;c++)im.data[z+c]=A[c+1]+(B[c+1]-A[c+1])*f}}}og.putImageData(im,0,0);g.drawImage(o,0,0,o.width*q,o.height*q);
+  if(spot){const v=RT.cat(RT.value(IX,G,fl,spot[0],spot[1]));const x=X(spot[1]),y=Y(spot[0]);g.beginPath();g.arc(x,y,8,0,7);g.lineWidth=3;g.strokeStyle=dark?'#fff':'#0d1c3d';g.stroke();$('spot').textContent=T.levels[v]+'. '+T.feel[v]}
+  if(step+1<IX.times.length)grid(step+1).catch(()=>{})}
+$('map').onclick=e=>{if(!V)return;spot=[V.lat(e.offsetY),V.lon(e.offsetX)];draw()};$('time').oninput=e=>{step=+e.target.value;draw().catch(()=>$('spot').textContent=T.e.net)};
+let rz;const ro=new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>draw(),100)});ro.observe($('map'));
+(async()=>{try{[LAND,IX]=await Promise.all([fetch(PG.root+'land.json').then(r=>r.json()),fetch(PG.root+'data/index.json').then(r=>r.json())]);$('time').max=IX.times.length-1;const n=Date.now();IX.times.forEach((t,i)=>{if(Math.abs(Date.parse(t.valid)-n)<Math.abs(Date.parse(IX.times[step].valid)-n))step=i});$('time').value=step;$('upd').textContent=T.updated(time(Date.parse(IX.cycle)));if(innerWidth<700&&!reg)$('reg').children[{en:1,pl:3,de:3,es:3,fr:3}[PG.lang]].click();else await draw();
+  if(/github\.io$|pages\.dev$/.test(location.hostname)&&!navigator.webdriver){let d;try{d=localStorage.getItem('n-open')}catch(e){}const t=new Date().toISOString().slice(0,10);if(d!==t){try{localStorage.setItem('n-open',t)}catch(e){}fetch('https://github.com/stygone/turbulence-engine/releases/download/counter/open.txt',{mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{})}}}catch(e){console.error(e);$('spot').textContent=T.e.net}})()
+}
+</script></body></html>
