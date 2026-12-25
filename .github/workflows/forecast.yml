@@ -3,22 +3,51 @@ on:
   schedule:
     - cron: '23 5,11,17,23 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['site/**', '*.js', '.github/workflows/forecast.yml']
 permissions:
   contents: write
+  pages: write
+  id-token: write
 concurrency: forecast
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GITHUB_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node --test test/*.test.js
       - run: node build.js
+      - name: Visit counts
+        continue-on-error: true
+        run: |
+          if ! gh release view counter >/dev/null 2>&1; then
+            for n in open flight share; do echo "$n" > "$n.txt"; done
+            gh release create counter open.txt flight.txt share.txt --title "Visit counter" --notes "Downloads of these tiny files count visits to the website, without cookies. Nothing to use here."
+          fi
+          node stats.js
+      - run: node build-site.js
       - name: Publish to the data branch (one commit, no history)
         run: |
           cd out && git init -q -b data
           git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
           git add . && git commit -qm "Forecast $(date -u +%FT%H:%MZ)"
           git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" data
+          rm -rf .git
+      - uses: actions/upload-pages-artifact@v3
+        with: { path: dist }
+      - id: deploy
+        uses: actions/deploy-pages@v4
+      - name: Tell Bing and other IndexNow search engines
+        if: github.event_name != 'schedule'
+        continue-on-error: true
+        run: curl -sS -o /dev/null -w '%{http_code}\n' -H 'content-type: application/json; charset=utf-8' --data @indexnow.json https://api.indexnow.org/indexnow

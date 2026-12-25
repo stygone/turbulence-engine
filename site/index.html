@@ -3,13 +3,19 @@
 <meta name="claude:search" content="Turbulence forecast for passengers. Choose two airports and a departure time and see, minute by minute, where a flight may be bumpy up to two days ahead. Blue sky page with a flight line that shakes where the air may be rough, a route map and a simple chart of what an airliner can take. English and Polish.">
 <meta name="description" content="Free turbulence forecast for your flight. Choose two airports and see where the air may be rough, minute by minute, up to 48 hours ahead.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap">
+<!--HEAD-->
 <style>
+@font-face{font-family:Overpass;font-weight:400;font-display:swap;src:url(font/overpass-latin-400-normal.woff2)}
+@font-face{font-family:Overpass;font-weight:600;font-display:swap;src:url(font/overpass-latin-600-normal.woff2)}
+@font-face{font-family:Overpass;font-weight:800;font-display:swap;src:url(font/overpass-latin-800-normal.woff2)}
+@font-face{font-family:OverpassX;font-weight:400;font-display:swap;src:url(font/overpass-latin-ext-400-normal.woff2);unicode-range:U+100-2FF,U+1E00-1EFF}
+@font-face{font-family:OverpassX;font-weight:600;font-display:swap;src:url(font/overpass-latin-ext-600-normal.woff2);unicode-range:U+100-2FF,U+1E00-1EFF}
+@font-face{font-family:OverpassX;font-weight:800;font-display:swap;src:url(font/overpass-latin-ext-800-normal.woff2);unicode-range:U+100-2FF,U+1E00-1EFF}
 :root{color-scheme:light dark;--sky:light-dark(#1d5fd1,#0d2f73);--on:#fff;--bg:light-dark(#fff,#0a1530);--ink:light-dark(#0d1c3d,#e9effc);--soft:light-dark(#4b5a7c,#a9b7d8);--line:light-dark(#c9d5ec,#2a3b68);
 --c0:light-dark(#2f7be8,#5b9bff);--c1:#8fd0ff;--c2:#ffc22e;--c3:#ff5638}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Overpass,"Segoe UI",sans-serif;overflow-x:clip}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 Overpass,OverpassX,"Segoe UI",sans-serif;overflow-x:clip}
 h1,h2,p{margin:0}h1{font-weight:800;font-size:clamp(32px,5vw,50px);line-height:1.05;text-wrap:balance}h2{font-weight:800;font-size:clamp(24px,3vw,32px);line-height:1.1}
 .in{max-width:1180px;margin:auto;padding:0 20px}
 button,input,select{font:inherit;font-size:17px;min-height:48px;border-radius:6px}
@@ -30,6 +36,7 @@ form input{width:100%;border:0;padding:0 12px;background:#fff;color:#0d1c3d;colo
 .pick li{padding:9px 10px;cursor:pointer;border-radius:4px;line-height:1.25}.pick li small{display:block;color:#4b5a7c;font-size:14px}.pick li[aria-selected=true]{background:#dbe8ff}
 #msg{min-height:26px;padding-top:8px;font-weight:600}
 #ans{padding:14px 0 0;min-height:112px}#ans h2{font-size:clamp(26px,4vw,40px)}#ans p{margin-top:6px;max-width:75ch}
+#share{background:transparent;color:#fff;border:1px solid #ffffff80;padding:0 16px;margin-top:14px;min-height:44px;cursor:pointer}
 #prof{display:block;width:100%;height:250px;touch-action:pan-y;cursor:crosshair}
 @media(max-width:900px){form{grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr)}#go{grid-column:1/-1}form>.d{grid-column:1/3}form>.t{grid-column:3}}
 @media(max-width:560px){form{grid-template-columns:minmax(0,1fr) 48px}form>.a{grid-column:1}form>#swap{grid-column:2;grid-row:1/3;height:100%}form>.b{grid-column:1}form>.d,form>.t{grid-column:1/-1}#prof{height:220px}}
@@ -45,6 +52,7 @@ form input{width:100%;border:0;padding:0 12px;background:#fff;color:#0d1c3d;colo
 <button id="go" data-t="go">Show my flight</button></form>
 <p id="msg" role="status"></p>
 <div id="ans" aria-live="polite"></div>
+<button type="button" id="share" hidden data-t="share"></button>
 </div>
 <svg id="prof" role="img"></svg></header>
 <style>
@@ -59,22 +67,27 @@ section{padding:44px 0}
 </style>
 <div class="read"><div class="in"><div id="rt"></div><div><div id="rl"></div><div id="rf"></div></div></div></div>
 <section><div class="in two"><div><canvas id="map"></canvas><p class="soft" id="mn"></p></div><div><h2 data-t="map"></h2><ul class="key" id="key"></ul><p class="soft" data-t="climbNote"></p></div></div></section>
+<!--ROUTE-->
 <style>
 .load{background:light-dark(#eaf1ff,#101f45)}
 .bar{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr);gap:14px;align-items:center;padding:7px 0}.bar div{display:flex;align-items:center;gap:10px}.bar i{height:26px;border-radius:0 3px 3px 0;flex:none}.bar b{white-space:nowrap}
 .how{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:36px}.how p+p{margin-top:12px}
-footer{background:var(--sky);color:#fff;padding:22px 0;font-size:15px}
+footer{background:var(--sky);color:#fff;padding:22px 0;font-size:15px}footer a{color:#fff}footer p+p{margin-top:8px}
+.deps{padding-top:0}.deps .two{align-items:start;grid-template-columns:repeat(2,minmax(0,1fr))}.deps h3{font-size:20px;margin:20px 0 8px}.deps table{width:100%;border-collapse:collapse}.deps th{text-align:start;font-weight:600;font-size:15px;color:var(--soft);padding:6px 10px 6px 0}.deps td{border-top:1px solid var(--line);padding:0 10px 0 0;height:48px}.deps a{color:inherit;font-weight:600;display:block;padding:11px 0}.deps i{display:inline-block;width:14px;height:14px;border-radius:3px;margin-inline-end:8px;vertical-align:-1px;box-shadow:inset 0 0 0 1px #0003}
+.links ul{list-style:none;margin:18px 0 0;padding:0;columns:260px;column-gap:28px}.links a{color:inherit;display:block;padding:9px 0;text-underline-offset:3px}
+@media(max-width:800px){.deps .two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:700px){.bar{grid-template-columns:minmax(0,1fr);gap:2px}.how{grid-template-columns:minmax(0,1fr);gap:14px}}
 </style>
 <section class="load"><div class="in"><h2 data-t="plane"></h2><p style="margin:12px 0 20px;max-width:70ch" data-t="planeNote"></p><div id="bars"></div><p style="margin-top:18px;font-weight:600" data-t="belt"></p></div></section>
 <section><div class="in how"><h2 data-t="how"></h2><div id="how"></div></div></section>
-<footer><div class="in"><span id="upd"></span>. NOAA/NCEP GFS, OurAirports, Natural Earth.</div></footer>
-<script src="text.js"></script><script src="route.js"></script>
+<!--LINKS-->
+<footer><div class="in"><p><span id="upd"></span>. NOAA/NCEP GFS, OurAirports, Natural Earth. <a href="https://github.com/stygone/turbulence-engine/issues" data-t="contact"></a></p><p data-t="privacy"></p></div></footer>
+<!--PAGE--><script src="text.js"></script><script src="route.js"></script>
 <script>
 {
-const $=i=>document.getElementById(i),SRC='https://raw.githubusercontent.com/stygone/turbulence-engine/data/';
+const $=i=>document.getElementById(i),PG=window.PAGE||{},ROOT=PG.root||'',SRC=PG.lang?ROOT+'data/':'https://raw.githubusercontent.com/stygone/turbulence-engine/data/';
 const store={get:k=>{try{return localStorage.getItem(k)}catch(e){}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}}};
-let lang=store.get('lang')||((navigator.language||'').startsWith('pl')?'pl':'en');if(!TEXT[lang])lang='en';
+let lang=PG.lang||store.get('lang')||((navigator.language||'').startsWith('pl')?'pl':'en');if(!TEXT[lang])lang='en';
 let T=TEXT[lang],AIR=[],LAND=[],IX=null,SNAP=null,GR={},pick={a:null,b:null},F=null,dep=0,mark=0;
 const el=(t,p={},...c)=>{const e=document.createElement(t);Object.assign(e,p);e.append(...c);return e};
 const S=(t,p,x)=>{const e=document.createElementNS('http://www.w3.org/2000/svg',t);for(const k in p)e.setAttribute(k,p[k]);if(x!=null)e.textContent=x;return e};
@@ -83,7 +96,7 @@ const clock=(t,tz,full)=>new Intl.DateTimeFormat(lang==='en'?'en-GB':lang,{timeZ
 const plain=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ł/g,'l').replace(/Ł/g,'L').toLowerCase();
 const label=a=>`${a[1]} (${a[0]})`;
 // loading
-async function getIndex(){if(!/github\.io$/.test(location.hostname))try{const r=await fetch('snapshot.json');if(r.ok){SNAP=await r.json();return SNAP.index}}catch(e){}const r=await fetch(SRC+'index.json');if(!r.ok)throw 0;return r.json()}
+async function getIndex(){if(!PG.lang)try{const r=await fetch('snapshot.json');if(r.ok){SNAP=await r.json();return SNAP.index}}catch(e){}const r=await fetch(SRC+'index.json');if(!r.ok)throw 0;return r.json()}
 async function getGrid(i){if(GR[i])return;const f=IX.times[i].file;let b;if(SNAP){b=Uint8Array.from(atob(SNAP.files[f]),c=>c.charCodeAt(0))}else{const r=await fetch(SRC+f+'?'+encodeURIComponent(IX.built));if(!r.ok)throw 0;b=new Uint8Array(await r.arrayBuffer())}
   GR[i]=b[0]===31&&b[1]===139?new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()):b}
 // airport search
@@ -96,7 +109,7 @@ function combo(k){const i=$(k),u=$('l'+k);let L=[],n=0;const shut=()=>{u.hidden=
 function place(p){let b=null,m=1e9;for(const a of AIR)if(a[6]){const d=RT.dist([p.lat,p.lon],[a[4],a[5]]);if(d<m){m=d;b=a}}if(m<350)return T.near(b[1]);const{lat,lon}=p,o=T.over;return lat>70?o.arc:lon>-75&&lon<-8&&lat>-60?o.atl:lon>-20&&lon<9&&lat<4?o.atl:lon<-120||lon>150||(lon>130&&lat>5)||(lon<-82&&lat<8)?o.pac:lon>45&&lon<110&&lat<8?o.ind:m<900?T.near(b[1]):o.sea}
 function stretches(){const r=[];for(const s of F.seg)if(s.c>=2){const l=r[r.length-1];if(l&&s.from-l.to<15){l.to=s.to;l.pts.push(...s.pts);l.c=Math.max(l.c,s.c)}else r.push({...s,pts:[...s.pts]})}return r}
 function answer(){const A=$('ans');if(!F){A.replaceChildren();return}const k=Math.round(F.D/10)*10,st=stretches(),light=F.seg.filter(s=>s.c===1).reduce((n,s)=>n+s.to-s.from,0);
-  const h=T.head[light<10&&F.max===1?0:F.max],rows=st.length?st.slice(0,4).map(s=>el('p',{},T.when(dur(s.from),dur(Math.max(5,s.to-s.from)),place(s.pts[s.pts.length>>1])))):[el('p',{},light>=10?T.lightonly(dur(light)):T.none)];
+  const h=T.head[light<10&&F.max===1?0:F.max],rows=st.length?st.slice(0,4).map(s=>el('p',{},T.when(dur(s.from),dur(Math.max(5,s.to-s.from)),place(s.pts[s.pts.length>>1])).replace(/\.\.(?=\s|$)/,'.'))):[el('p',{},light>=10?T.lightonly(dur(light)).replace(/\.\.(?=\s|$)/,'.'):T.none)];
   A.replaceChildren(el('h2',{},h),...rows,el('p',{style:'opacity:.85'},T.flight(dur(F.min),k.toLocaleString(lang))+'.'))}
 // the flight line: it shakes where the air may
 const COL=['#ffffff','#8fd0ff','#ffc22e','#ff5638'];
@@ -128,20 +141,29 @@ function map(){const c=$('map');if(!F)return;const r=devicePixelRatio||1,W=c.cli
   g.font='800 16px Overpass,sans-serif';for(const[p,a,q]of[[P[0],pick.a,P[P.length-1]],[P[P.length-1],pick.b,P[0]]]){const px=X(p.lon),py=Y(p.lat);g.beginPath();g.arc(px,py,6,0,7);g.fillStyle='#1d5fd1';g.fill();g.lineWidth=3;g.strokeStyle='#fff';g.stroke();g.textAlign=p.lon<q.lon?'right':'left';const tx=Math.max(48,Math.min(W-48,px+(p.lon<q.lon?-12:12)));g.lineWidth=5;g.strokeStyle=dark?'#0a1530':'#fff';g.strokeText(a[0],tx,py+24);g.fillStyle=dark?'#fff':'#0d1c3d';g.fillText(a[0],tx,py+24)}
   $('mn').textContent=T.mapNote(clock(mid,pick.a[7]))}
 // texts
-function words(){T=TEXT[lang];document.documentElement.lang=lang;document.title=T.title;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=T[e.dataset.t]);$('swap').setAttribute('aria-label',T.swap);$('a').placeholder=$('b').placeholder=T.ph;
+function words(){T=TEXT[lang];document.documentElement.lang=lang;if(!PG.route)document.title=T.title;document.querySelectorAll('[data-t]').forEach(e=>{if(!PG.route||!/^(title|sub)$/.test(e.dataset.t))e.textContent=T[e.dataset.t]});$('swap').setAttribute('aria-label',T.swap);$('a').placeholder=$('b').placeholder=T.ph;
   const CV=['light-dark(#dfeaff,#10244f);box-shadow:inset 0 0 0 1px var(--soft)','var(--c1)','var(--c2)','var(--c3)'];$('key').replaceChildren(...T.levels.map((l,i)=>el('li',{},el('i',{style:'background:'+CV[i]}),el('div',{},el('b',{},l),el('span',{},T.feel[i])))));
   const V=[1,1.5,2,2.5,3.75];$('bars').replaceChildren(...V.map((v,i)=>el('div',{className:'bar'},el('span',{},T.bars[i]),el('div',{},el('i',{style:`width:${v/3.75*80}%;background:${['var(--soft)','var(--c1)','var(--c2)','var(--c0)','var(--c0)'][i]}`}),el('b',{},v.toLocaleString(lang)+' g')))));
   $('how').replaceChildren(...T.howText.map(t=>el('p',{},t)));if(IX)$('upd').textContent=T.updated(clock(Date.parse(IX.cycle),undefined,true));answer();profile();map()}
+// Visits are counted as downloads of a tiny file on GitHub: no cookies, no names, at most once a day per browser.
+function count(n){if(!/github\.io$/.test(location.hostname)||navigator.webdriver)return;const d=new Date().toISOString().slice(0,10);if(store.get('n-'+n)===d)return;store.set('n-'+n,d);fetch(`https://github.com/stygone/turbulence-engine/releases/download/counter/${n}.txt`,{mode:'no-cors',credentials:'omit',referrerPolicy:'no-referrer'}).catch(()=>{})}
+const link=()=>location.origin+location.pathname+`?from=${pick.a[0]}&to=${pick.b[0]}&d=${$('d').value}&t=${$('t').value}`;
+async function share(){const u=link();count('share');if(navigator.share&&matchMedia('(pointer:coarse)').matches){try{await navigator.share({title:document.title,text:`${label(pick.a)} – ${label(pick.b)}: ${$('ans').querySelector('h2').textContent}`,url:u})}catch(e){}return}try{await navigator.clipboard.writeText(u);$('share').textContent=T.copied;setTimeout(()=>$('share').textContent=T.share,2000)}catch(e){prompt?.(T.share,u)}}
 async function show(e){e?.preventDefault();const m=t=>$('msg').textContent=t||'';const{a,b}=pick;if(!a||!b)return m(T.e.air);if(a===b)return m(T.e.same);if(!$('d').value||!$('t').value)return m(T.date);
   const A=[a[4],a[5]],B=[b[4],b[5]],D=RT.dist(A,B),t=RT.toUTC($('d').value,$('t').value,a[7]);if(D<450)return m(T.e.short);const first=Date.parse(IX.times[0].valid),last=Date.parse(IX.times[IX.times.length-1].valid);
   if(t<first-36e5)return m(T.e.past);if(!RT.covered(IX,t,D))return m(T.e.far(clock(last,a[7],true)));m(T.loading);$('go').disabled=true;
-  try{const need=IX.times.map((x,i)=>[Date.parse(x.valid),i]).filter(([v])=>v>t-4*36e5&&v<t+RT.total(D)*6e4+4*36e5);await Promise.all(need.map(([,i])=>getGrid(i)));F=RT.forecast(IX,i=>GR[Math.max(need[0][1],Math.min(need[need.length-1][1],i))],A,B,t);dep=t;const s=stretches().sort((a,b)=>b.c-a.c)[0];mark=s?(s.from+s.to)/2:F.min*.4;store.set('flight',JSON.stringify([a[0],b[0]]));m('');answer();profile();map()}catch(x){console.error(x);m(T.e.net)}$('go').disabled=false}
-async function start(){$('lang').replaceChildren(...Object.entries(TEXT).map(([k,v])=>el('option',{value:k,selected:k===lang},v.lang)));$('lang').onchange=e=>{lang=e.target.value;store.set('lang',lang);words()};
+  try{const need=IX.times.map((x,i)=>[Date.parse(x.valid),i]).filter(([v])=>v>t-4*36e5&&v<t+RT.total(D)*6e4+4*36e5);await Promise.all(need.map(([,i])=>getGrid(i)));F=RT.forecast(IX,i=>GR[Math.max(need[0][1],Math.min(need[need.length-1][1],i))],A,B,t);dep=t;const s=stretches().sort((a,b)=>b.c-a.c)[0];mark=s?(s.from+s.to)/2:F.min*.4;store.set('flight',JSON.stringify([a[0],b[0]]));$('share').hidden=false;if(e)count('flight');m('');answer();profile();map()}catch(x){console.error(x);m(T.e.net)}$('go').disabled=false}
+async function start(){$('lang').replaceChildren(...Object.entries(TEXT).map(([k,v])=>el('option',{value:k,selected:k===lang},v.lang)));$('lang').onchange=e=>{if(PG.alt){location.href=ROOT+PG.alt[e.target.value]+location.search;return}lang=e.target.value;store.set('lang',lang);words()};
   combo('a');combo('b');$('f').onsubmit=show;$('swap').onclick=()=>{[pick.a,pick.b]=[pick.b,pick.a];[$('a').value,$('b').value]=[$('b').value,$('a').value]};
   const s=$('prof'),drag=e=>{const G=F&&geo();if(G)move((e.offsetX-G.x(0))/(G.x(F.min)-G.x(0))*F.min)};s.onpointermove=drag;s.onpointerdown=drag;words();$('msg').textContent=T.loading;
-  try{[AIR,LAND,IX]=await Promise.all([fetch('airports.json').then(r=>r.json()),fetch('land.json').then(r=>r.json()),getIndex()]);for(const a of AIR)a.s=plain([a[1],a[2],a[8],a[0]].join(' '));
-    let ab=['LHR','JFK'];try{ab=JSON.parse(store.get('flight'))||ab}catch(e){}pick.a=AIR.find(a=>a[0]===ab[0]);pick.b=AIR.find(a=>a[0]===ab[1]);$('a').value=label(pick.a);$('b').value=label(pick.b);
-    const lo=Date.parse(IX.times[0].valid),hi=Date.parse(IX.times[IX.times.length-1].valid),day=t=>new Date(t).toISOString().slice(0,10),t=new Date(lo+15*36e5);$('d').value=day(t);$('d').min=day(lo);$('d').max=day(hi);$('t').value='11:00';words();await show()}catch(e){console.error(e);$('msg').textContent=T.e.net}}
+  try{[AIR,LAND,IX]=await Promise.all([fetch(ROOT+'airports.json').then(r=>r.json()),fetch(ROOT+'land.json').then(r=>r.json()),getIndex()]);for(const a of AIR)a.s=plain([a[1],a[2],a[8],a[0]].join(' '));
+    const Q=new URLSearchParams(location.search),q=[Q.get('from'),Q.get('to')],known=c=>AIR.find(a=>a[0]===c);let ab=PG.route||['LHR','JFK'];if(!PG.route)try{ab=JSON.parse(store.get('flight'))||ab}catch(e){}if(known(q[0])&&known(q[1]))ab=q;pick.a=known(ab[0])||known('LHR');pick.b=known(ab[1])||known('JFK');$('a').value=label(pick.a);$('b').value=label(pick.b);
+    // first view: 11:00 tomorrow at the airport, or the nearest time that the forecast covers
+    const lo=Date.parse(IX.times[0].valid),hi=Date.parse(IX.times[IX.times.length-1].valid),D=RT.dist([pick.a[4],pick.a[5]],[pick.b[4],pick.b[5]]),local=t=>{const f={};for(const p of new Intl.DateTimeFormat('en-GB',{timeZone:pick.a[7],hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).formatToParts(t))f[p.type]=p.value;return[`${f.year}-${f.month}-${f.day}`,`${f.hour}:${f.minute}`]};
+    let d=local(Math.min(Math.max(Date.now(),lo)+864e5,hi))[0],t='11:00';if(!RT.covered(IX,RT.toUTC(d,t,pick.a[7]),D))[d,t]=local(Math.ceil(Math.max(Date.now(),lo)/36e5+1)*36e5);if(/^\d{4}-\d\d-\d\d$/.test(Q.get('d')||'')&&/^\d\d:\d\d$/.test(Q.get('t')||'')){d=Q.get('d');t=Q.get('t')}
+    $('d').value=d;$('t').value=t;$('d').min=local(lo)[0];$('d').max=local(hi)[0];$('share').onclick=share;
+    document.querySelectorAll('.deps a').forEach(x=>x.onclick=e=>{e.preventDefault();const p=new URL(x.href).searchParams;pick.a=known(p.get('from'));pick.b=known(p.get('to'));$('a').value=label(pick.a);$('b').value=label(pick.b);$('d').value=p.get('d');$('t').value=p.get('t');show(e);scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})});
+    words();count('open');await show()}catch(e){console.error(e);$('msg').textContent=T.e.net}}
 let rz;const ro=new ResizeObserver(()=>{clearTimeout(rz);rz=setTimeout(()=>{profile();map()},80)});ro.observe($('prof'));new MutationObserver(map).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});start()
 }
 </script></body></html>
