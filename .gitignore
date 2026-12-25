@@ -1,3 +1,7 @@
 out/
 dist/
 indexnow.json
+
+moved/
+node_modules/
+.wrangler/

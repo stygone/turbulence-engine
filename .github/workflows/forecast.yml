@@ -21,6 +21,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GITHUB_TOKEN: ${{ github.token }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: 198d5bfa4194f18e2778d35daaf96092
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,7 +37,15 @@ jobs:
             gh release create counter open.txt flight.txt share.txt --title "Visit counter" --notes "Downloads of these tiny files count visits to the website, without cookies. Nothing to use here."
           fi
           node stats.js
-      - run: node build-site.js
+      - name: Build the website
+        run: |
+          if [ -n "$CLOUDFLARE_API_TOKEN" ]; then export SITE_URL=https://turbulence-forecast.pages.dev/; fi
+          node build-site.js
+      - name: Publish on Cloudflare
+        if: env.CLOUDFLARE_API_TOKEN != ''
+        run: |
+          npx --yes wrangler@4.177.0 pages deploy dist --project-name turbulence-forecast --branch main --commit-dirty=true
+          rm -rf dist && mv moved dist
       - name: Publish to the data branch (one commit, no history)
         run: |
           cd out && git init -q -b data
