@@ -1,6 +1,6 @@
 // Research: the model on days it has not seen, one to four days ahead. node evaluate.js part parts
 const fs=require('fs'),T=require('../engine.js'),M=require('../model.js'),H=36e5,[part,parts]=process.argv.slice(2).map(Number),sleep=t=>new Promise(r=>setTimeout(r,t));
-const src=fs.readFileSync(__dirname+'/collect.js','utf8'),parse=eval('('+src.slice(src.indexOf('function parse(l)'),src.indexOf('(async()=>'))+')'),iso=t=>new Date(t).toISOString().slice(0,16)+'Z';
+const src=fs.readFileSync(__dirname+'/collect.js','utf8'),parse=eval('('+src.slice(src.indexOf('function parse(l)'),src.indexOf('(async()=>{const days'))+')'),iso=t=>new Date(t).toISOString().slice(0,16)+'Z';
 const held=M.forest(require('./heldout.json'));
 (async()=>{if(part===0){const C=require('./check.json');let worst={},n=0,by={};for(const r of C.rows){const o=Object.fromEntries(C.cols.map((c,i)=>[c,r[i]]));(by[o.vt]??=[]).push(o)}
    for(const k in by){const vt=Date.parse(k.replace(' ','T')),F=await M.load(vt-by[k][0].lead*H,by[k][0].lead);for(const o of by[k]){const[i,j]=M.at(o.lat,o.lon),f=M.features(F,i,j,o.fl),p=M.turb(f);for(const c of C.cols.slice(6)){const d=Math.abs(f[c]-o[c])/(Math.abs(o[c])+1e-7);if(o[c]!==null&&d>1e-3)worst[c]=(worst[c]||0)+1}n++;if(Math.abs(p-o.p)>.01)console.log('differs',o.lat,o.lon,o.fl,p.toFixed(3),o.p.toFixed(3))}}console.log('CHECK',n,JSON.stringify(worst))}
