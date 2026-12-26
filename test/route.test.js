@@ -10,3 +10,6 @@ test('a rough band over the Atlantic shows up in the right place and time',()=>{
 test('steps are blended in time',()=>{const f=R.forecast(ix,i=>flat(i?200:0),LHR,JFK,Date.UTC(2026,0,1,0));const c=f.pts.filter(p=>p.cruise);assert.ok(c[0].v<.2&&c[c.length-1].v>.75)});
 test('grid values at a point and level',()=>{const g=flat(0);g[(1*181+40)*360+0]=250;assert.equal(R.value(ix,g,340,50,0),1);assert.equal(R.value(ix,g,340,50,-1),0);assert.ok(Math.abs(R.value(ix,g,340,50,-.5)-.5)<1e-9);assert.ok(Math.abs(R.value(ix,g,360,50,0)-.5)<1e-9);assert.ok(R.value(ix,g,400,50,0)===0)});
 test('coverage window',()=>{const d=R.dist(LHR,JFK);assert.ok(R.covered(ix,Date.UTC(2026,0,1,1),d));assert.ok(!R.covered(ix,Date.UTC(2026,0,1,12),d))});
+test('sun: high at noon on the equator, sunset on the right when flying south-east from Warsaw in winter',()=>{const RT=require('../site/route.js');const s=RT.sun(Date.UTC(2026,2,20,12,7),0,0);if(s.el<88)throw Error('noon '+s.el);
+  const A=[52.17,20.97],B=[25.25,55.36],dep=Date.UTC(2026,11,26,13),n=60,pts=[];for(let i=0;i<=n;i++){const[lat,lon]=RT.along(A,B,i/n);pts.push({lat,lon,m:i*5,c:i<5||i>n-5?-1:0})}const r=RT.sunshow({pts},dep);if(r.k!=='set'||!r.right||r.m<30||r.m>150)throw Error(JSON.stringify(r));
+  if(RT.sunshow({pts},Date.UTC(2026,11,26,19)).k!=='dark')throw Error('should be dark')});

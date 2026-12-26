@@ -23,6 +23,14 @@ function forecast(ix,grid,a,b,dep){const D=dist(a,b),fl=level(D),T=ix.times.map(
   for(let i=1;i<pts.length-1;i++)if(pts[i].c>=0&&pts[i-1].c===pts[i+1].c&&pts[i-1].c>=0)pts[i].c=pts[i-1].c;
   const seg=[];for(const p of pts){const s=seg[seg.length-1];if(s&&s.c===p.c){s.to=p.m;s.pts.push(p)}else{if(s)s.to=p.m;seg.push({c:p.c,from:p.m,to:p.m,pts:[p]})}}
   return{D,fl,min:total(D),pts,seg,max:Math.max(...pts.map(p=>p.c))}}
+// the sun as seen from a point: height above the horizon and compass direction, both in degrees
+function sun(t,lat,lon){const d=new Date(t),n=(t-Date.UTC(d.getUTCFullYear(),0,0))/864e5,g=2*Math.PI*(n-81)/365,dec=23.44*Math.sin(g)*rad,eq=9.87*Math.sin(2*g)-7.53*Math.cos(g)-1.5*Math.sin(g),H=(((t%864e5)/36e5-12)*15+eq/4+lon)*rad,p=lat*rad;
+  return{el:Math.asin(Math.sin(p)*Math.sin(dec)+Math.cos(p)*Math.cos(dec)*Math.cos(H))/rad,az:(Math.atan2(-Math.sin(H)*Math.cos(dec),Math.cos(p)*Math.sin(dec)-Math.sin(p)*Math.cos(dec)*Math.cos(H))/rad+360)%360}}
+const bearing=(a,b)=>{const p=a[0]*rad,q=b[0]*rad,l=(b[1]-a[1])*rad;return(Math.atan2(Math.sin(l)*Math.cos(q),Math.cos(p)*Math.sin(q)-Math.sin(p)*Math.cos(q)*Math.cos(l))/rad+360)%360};
+// what a passenger gets from the sun: the first sunset or sunrise at cruising height, or the side of the daylight. right: true or false
+function sunshow(F,dep){const S=[];for(let i=0;i<F.pts.length-1;i++){const p=F.pts[i],q=F.pts[i+1];if(p.c<0)continue;const s=sun(dep+p.m*6e4,p.lat,p.lon);S.push({m:p.m,el:s.el,r:Math.sin((s.az-bearing([p.lat,p.lon],[q.lat,q.lon]))*rad)})}
+  const LOW=-3;for(let i=1;i<S.length;i++)if((S[i-1].el>LOW)!==(S[i].el>LOW))return{k:S[i].el>LOW?'rise':'set',m:S[i].m,right:S[i].r>0,edge:Math.abs(S[i].r)};
+  if(!S.length)return null;if(S[0].el<=LOW)return{k:'dark'};const right=S.filter(x=>x.r>0).length/S.length;return right>.35&&right<.65?{k:'over'}:{k:'day',right:right>=.5}}
 const covered=(ix,dep,D)=>dep>=Date.parse(ix.times[0].valid)-36e5&&dep+total(D)*6e4<=Date.parse(ix.times[ix.times.length-1].valid)+36e5;
-root.RT={dist,along,minute,total,toUTC,value,cat,forecast,covered,CUT}})(typeof window==='undefined'?globalThis:window);
+root.RT={sun,bearing,sunshow,dist,along,minute,total,toUTC,value,cat,forecast,covered,CUT}})(typeof window==='undefined'?globalThis:window);
 if(typeof module!=='undefined')module.exports=globalThis.RT;

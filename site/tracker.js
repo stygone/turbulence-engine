@@ -14,7 +14,7 @@ function put(q){const s=$('spot');if(!tipAt||!q){if(tipAt)s.style.visibility='hi
 
 // globe or flat map, chosen by the visitor; the flat map stays where 3D is not available
 const CAM=[[38,-97,1.05,.5],[30,-60,2.45,.15],[47,-38,1.45],[49,12,.95]];
-function dims(on){GB=Globe($('globe'),{...on,onframe:P=>{if(tipAt&&!flat)put(P(GB.V(tipAt.lat,tipAt.lon).map(x=>x*(1+(tipAt.h||0)))))}});if(!GB)return;$('globe').hidden=false;$('map').hidden=true;$('mode').hidden=$('zoom').hidden=false;$('globe').setAttribute('aria-label',T.globeHint);
+function dims(on){GB=Globe($('globe'),{...on,pics:PG.root,onframe:P=>{if(tipAt&&!flat)put(P(GB.V(tipAt.lat,tipAt.lon).map(x=>x*(1+(tipAt.h||0)))))}});if(!GB)return;$('globe').hidden=false;$('map').hidden=true;$('mode').hidden=$('zoom').hidden=false;$('globe').setAttribute('aria-label',T.globeHint);
   $('mode').replaceChildren(...[T.globe,T.flat].map((t,i)=>{const b=el('button',{type:'button'},t);b.setAttribute('aria-pressed',!i);b.onclick=()=>{flat=!!i;$('globe').hidden=flat;$('map').hidden=!flat;$('zoom').hidden=flat;[...$('mode').children].forEach((x,q)=>x.setAttribute('aria-pressed',q===i));aim();draw()};return b}));
   $('zoom').replaceChildren(...[['+',T.zin,.7],['−',T.zout,1.4]].map(([t,l,k])=>{const b=el('button',{type:'button'},t);b.setAttribute('aria-label',l);b.onclick=()=>GB.zoom(k);return b}));aim(true);$('globe').addEventListener('globe-lost',()=>{GB=null;$('globe').hidden=true;$('map').hidden=false;$('mode').hidden=$('zoom').hidden=true;draw()})}
 function aim(j){if(GB){const c=CAM[reg];GB.look(c[0],c[1],c[2],c[3]||.35,0,0,j)}}
