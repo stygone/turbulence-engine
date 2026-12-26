@@ -3,12 +3,17 @@ on:
   push:
     branches: [research]
 jobs:
-  probe:
+  collect:
     runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      max-parallel: 12
+      matrix: { part: [0,1,2,3,4,5,6,7,8,9,10,11] }
     steps:
-      - run: |
-          U='https://mesonet.agron.iastate.edu/cgi-bin/request/gis/pireps.py'
-          curl -sS -o h "$U?help"; python3 -c "
-          import re;t=open('h').read();i=t.find('fmt');t=re.sub('<[^>]*>',' ',t[t.find('<main'):]);t=re.sub(r'\s+',' ',t);print(t[:6000])"
-          for q in "sts=2025-07-10T17:00Z&ets=2025-07-10T19:00Z&fmt=csv" "year1=2025&month1=7&day1=10&hour1=17&minute1=0&year2=2025&month2=7&day2=10&hour2=19&minute2=0&fmt=csv"; do curl -sS -o p.csv -w '%{http_code} %{size_download}\n' "$U?$q"; head -c 1500 p.csv; wc -l p.csv; sleep 3; done
-          for d in 20251001_1800 20261101_1800 20261215_1800; do curl -sS -w '%{http_code}\n' "https://aviationweather.gov/api/data/pirep?format=json&bbox=15,-140,65,-50&age=1&date=$d" | head -c 200; done
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: cd research && node collect.js ${{ matrix.part }} 12 && gzip -9 *.csv && ls -l
+      - uses: actions/upload-artifact@v4
+        with: { name: 'data-${{ matrix.part }}', path: research/*.csv.gz }
