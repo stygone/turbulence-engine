@@ -1,0 +1,207 @@
+{
+ "version": 1,
+ "cycle": "2026-12-26T06:00:00.000Z",
+ "built": "2026-12-26T14:50:21.287Z",
+ "levels": [
+  300,
+  340,
+  380
+ ],
+ "ni": 360,
+ "nj": 181,
+ "order": "level, then rows 90N to 90S, then 0E to 359E",
+ "scale": 250,
+ "source": "NOAA/NCEP GFS",
+ "notForNavigation": true,
+ "times": [
+  {
+   "valid": "2026-12-26T12:00:00.000Z",
+   "lead": 6,
+   "file": "t006.bin.gz",
+   "storms": "s006.bin.gz",
+   "clouds": "c006.bin.gz"
+  },
+  {
+   "valid": "2026-12-26T15:00:00.000Z",
+   "lead": 9,
+   "file": "t009.bin.gz",
+   "storms": "s009.bin.gz",
+   "clouds": "c009.bin.gz"
+  },
+  {
+   "valid": "2026-12-26T18:00:00.000Z",
+   "lead": 12,
+   "file": "t012.bin.gz",
+   "storms": "s012.bin.gz",
+   "clouds": "c012.bin.gz"
+  },
+  {
+   "valid": "2026-12-26T21:00:00.000Z",
+   "lead": 15,
+   "file": "t015.bin.gz",
+   "storms": "s015.bin.gz",
+   "clouds": "c015.bin.gz"
+  },
+  {
+   "valid": "2026-12-27T00:00:00.000Z",
+   "lead": 18,
+   "file": "t018.bin.gz",
+   "storms": "s018.bin.gz",
+   "clouds": "c018.bin.gz"
+  },
+  {
+   "valid": "2026-12-27T03:00:00.000Z",
+   "lead": 21,
+   "file": "t021.bin.gz",
+   "storms": "s021.bin.gz",
+   "clouds": "c021.bin.gz"
+  },
+  {
+   "valid": "2026-12-27T06:00:00.000Z",
+   "lead": 24,
+   "file": "t024.bin.gz",
+   "storms": "s024.bin.gz",
+   "clouds": "c024.bin.gz"
+  },
+  {
+   "valid": "2026-12-27T09:00:00.000Z",
+   "lead": 27,
+   "file": "t027.bin.gz",
+   "storms": "s027.bin.gz",
+   "clouds": "c027.bin.gz"
+  },
+  {
+   "valid": "2026-12-27T12:00:00.000Z",
+   "lead": 30,
+   "file": "t030.bin.gz",
+   "storms": "s030.bin.gz",
+   "clouds": "c030.bin.gz"
+  },
+  {
+   "valid": "2026-12-27T15:00:00.000Z",
+   "lead": 33,
+   "file": "t033.bin.gz",
+   "storms": "s033.bin.gz",
+   "clouds": "c033.bin.gz"
+  },
+  {
+   "valid": "2026-12-27T18:00:00.000Z",
+   "lead": 36,
+   "file": "t036.bin.gz",
+   "storms": "s036.bin.gz",
+   "clouds": "c036.bin.gz"
+  },
+  {
+   "valid": "2026-12-27T21:00:00.000Z",
+   "lead": 39,
+   "file": "t039.bin.gz",
+   "storms": "s039.bin.gz",
+   "clouds": "c039.bin.gz"
+  },
+  {
+   "valid": "2026-12-28T00:00:00.000Z",
+   "lead": 42,
+   "file": "t042.bin.gz",
+   "storms": "s042.bin.gz",
+   "clouds": "c042.bin.gz"
+  },
+  {
+   "valid": "2026-12-28T03:00:00.000Z",
+   "lead": 45,
+   "file": "t045.bin.gz",
+   "storms": "s045.bin.gz",
+   "clouds": "c045.bin.gz"
+  },
+  {
+   "valid": "2026-12-28T06:00:00.000Z",
+   "lead": 48,
+   "file": "t048.bin.gz",
+   "storms": "s048.bin.gz",
+   "clouds": "c048.bin.gz"
+  },
+  {
+   "valid": "2026-12-28T09:00:00.000Z",
+   "lead": 51,
+   "file": "t051.bin.gz",
+   "storms": "s051.bin.gz",
+   "clouds": "c051.bin.gz"
+  },
+  {
+   "valid": "2026-12-28T12:00:00.000Z",
+   "lead": 54,
+   "file": "t054.bin.gz",
+   "storms": "s054.bin.gz",
+   "clouds": "c054.bin.gz"
+  },
+  {
+   "valid": "2026-12-28T18:00:00.000Z",
+   "lead": 60,
+   "file": "t060.bin.gz",
+   "storms": "s060.bin.gz",
+   "clouds": "c060.bin.gz"
+  },
+  {
+   "valid": "2026-12-29T00:00:00.000Z",
+   "lead": 66,
+   "file": "t066.bin.gz",
+   "storms": "s066.bin.gz",
+   "clouds": "c066.bin.gz"
+  },
+  {
+   "valid": "2026-12-29T06:00:00.000Z",
+   "lead": 72,
+   "file": "t072.bin.gz",
+   "storms": "s072.bin.gz",
+   "clouds": "c072.bin.gz"
+  },
+  {
+   "valid": "2026-12-29T12:00:00.000Z",
+   "lead": 78,
+   "file": "t078.bin.gz",
+   "storms": "s078.bin.gz",
+   "clouds": "c078.bin.gz"
+  },
+  {
+   "valid": "2026-12-29T18:00:00.000Z",
+   "lead": 84,
+   "file": "t084.bin.gz",
+   "storms": "s084.bin.gz",
+   "clouds": "c084.bin.gz"
+  },
+  {
+   "valid": "2026-12-30T00:00:00.000Z",
+   "lead": 90,
+   "file": "t090.bin.gz",
+   "storms": "s090.bin.gz",
+   "clouds": "c090.bin.gz"
+  },
+  {
+   "valid": "2026-12-30T06:00:00.000Z",
+   "lead": 96,
+   "file": "t096.bin.gz",
+   "storms": "s096.bin.gz",
+   "clouds": "c096.bin.gz"
+  },
+  {
+   "valid": "2026-12-30T12:00:00.000Z",
+   "lead": 102,
+   "file": "t102.bin.gz",
+   "storms": "s102.bin.gz",
+   "clouds": "c102.bin.gz"
+  },
+  {
+   "valid": "2026-12-30T18:00:00.000Z",
+   "lead": 108,
+   "file": "t108.bin.gz",
+   "storms": "s108.bin.gz",
+   "clouds": "c108.bin.gz"
+  },
+  {
+   "valid": "2026-12-31T00:00:00.000Z",
+   "lead": 114,
+   "file": "t114.bin.gz",
+   "storms": "s114.bin.gz",
+   "clouds": "c114.bin.gz"
+  }
+ ]
+}
