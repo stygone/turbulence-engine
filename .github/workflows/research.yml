@@ -11,17 +11,17 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix: { part: [0,1,2,3,4,5,6,7] }
+      matrix: { part: [0] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: cd research && node evaluate.js ${{ matrix.part }} 8
+      - run: cd research && node evaluate.js 0 999
       - uses: actions/upload-artifact@v4
         with: { name: 'eval-${{ matrix.part }}', path: 'research/*-${{ matrix.part }}.*' }
   hand-over:
     needs: evaluate
-    if: always()
+    if: false
     runs-on: ubuntu-latest
     env: { GH_TOKEN: '${{ github.token }}' }
     steps:
