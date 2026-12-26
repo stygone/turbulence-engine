@@ -1,5 +1,5 @@
 // Compares forecasts with pilot reports (aviationweather.gov) by lead time. Usage: node validate.js [days] [leads, comma separated]
-const T=require('./engine.js'),{retry}=require('./build.js'),H=36e5,p=n=>String(n).padStart(2,'0');
+const T=require('./engine.js'),M=require('./model.js'),{retry}=require('./build.js'),H=36e5,p=n=>String(n).padStart(2,'0');
 const DAYS=+process.argv[2]||6,LEADS=(process.argv[3]||'12,24,36,48').split(',').map(Number);
 const auc=(P,N)=>{const a=[...P.map(v=>[v,1]),...N.map(v=>[v,0])].sort((x,y)=>x[0]-y[0]);let r=0;for(let i=0;i<a.length;){let j=i;while(j<a.length&&a[j][0]===a[i][0])j++;for(let k=i;k<j;k++)if(a[k][1])r+=(i+j+1)/2;i=j}return P.length&&N.length?((r-P.length*(P.length+1)/2)/P.length/N.length).toFixed(3):'n/a'};
 const cls=t=>/SEV|EXTM/.test(t)||t==='MOD'?'M':t==='NEG'?'N':t==='LGT'?'L':'';
@@ -7,9 +7,9 @@ async function reports(vt){const o=new Map();for(const off of[-.5,.5,1.5])for(co
   const j=await retry(async()=>{const r=await fetch(u);if(r.status===204)return[];if(!r.ok)throw Error('reports '+r.status);return r.json()});for(const x of j)if(x.fltLvl>=240&&x.fltLvl<=450&&cls(x.tbInt1))o.set(x.rawOb,{...x,box});await new Promise(r=>setTimeout(r,700))}return[...o.values()]}
 (async()=>{const seen=new Set(),R=[],end=Math.floor((Date.now()-3*H)/(24*H))*24*H;
   for(let d=0;d<DAYS;d++)for(const h of[0,12,18]){const vt=end-d*24*H+h*H-24*H,obs=(await reports(vt)).filter(x=>!seen.has(x.rawOb)&&seen.add(x.rawOb));if(!obs.length)continue;
-    for(const L of LEADS){try{const F=await retry(()=>T.load(vt-L*H,L),2);for(const x of obs)R.push({L,c:cls(x.tbInt1),box:x.box,s:T.score(T.sample(F,x.lat,x.lon,x.fltLvl),x.fltLvl)})}catch(e){console.log('skip',new Date(vt).toISOString(),L,e.message)}}
+    for(const L of LEADS){try{const F=await retry(()=>M.load(vt-L*H,L),2);for(const x of obs){const[i,j]=M.at(x.lat,x.lon);R.push({L,c:cls(x.tbInt1),box:x.box,s:M.turb(M.features(F,i,j,x.fltLvl))})}}catch(e){console.log('skip',new Date(vt).toISOString(),L,e.message)}}
     console.log(new Date(vt).toISOString(),obs.length)}
   const res={},line=(n,A,key)=>{const g=c=>A.filter(x=>x.c===c).map(x=>x.s),M=g('M'),N=g('N'),Lt=g('L');if(key)res[key]={rough:M.length,light:Lt.length,calm:N.length,auc:+auc(M,N)};console.log(n,`moderate+ ${M.length}, light ${Lt.length}, calm ${N.length} | vs calm ${auc(M,N)} | vs calm or light ${auc(M,[...N,...Lt])}`)};
   for(const L of LEADS){const A=R.filter(x=>x.L===L);line(`lead ${L} h`,A,L);line(`   outside North America`,A.filter(x=>x.box!=='15,-140,65,-50'),'out'+L)}
   // node validate.js 7 24,48,72,96 accuracy.json adds this result to the list in the file
-  const file=process.argv[4];if(file){const fs=require('fs'),day=t=>new Date(t).toISOString().slice(0,10),r={from:day(end-DAYS*24*H),to:day(end-24*H),...res};/* the formula was fitted on 20 to 25 December 2026 */if(r.from<='2026-12-25')r.tuned=true;if(!(r[LEADS[0]]?.rough>=200&&r[LEADS[0]].calm>=200))throw Error('too few reports for a result');const all=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):[];fs.writeFileSync(file,JSON.stringify([...all.filter(x=>x.to!==r.to),r],null,1))}})();
+  const file=process.argv[4];if(file){const fs=require('fs'),day=t=>new Date(t).toISOString().slice(0,10),r={from:day(end-DAYS*24*H),to:day(end-24*H),...res};/* the model was trained on days up to 19 December 2026 */if(r.from<='2026-12-19')throw Error('days the model has seen');if(!(r[LEADS[0]]?.rough>=200&&r[LEADS[0]].calm>=200))throw Error('too few reports for a result');const all=fs.existsSync(file)?JSON.parse(fs.readFileSync(file)):[];fs.writeFileSync(file,JSON.stringify([...all.filter(x=>x.to!==r.to),r],null,1))}})();
