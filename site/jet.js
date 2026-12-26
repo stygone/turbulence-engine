@@ -1,22 +1,8 @@
 // A plane above the clouds whose wings bend with the load. Own WebGL2 code, no library.
 // Jet(canvas, {sky:true}) gives a function: set(load in g, shaking from 0 to 1). Returns null without WebGL2.
-window.Jet=function(cv,opt={}){
-const gl=cv.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true,powerPreference:'low-power'});if(!gl)return null;
-const prog=(v,f)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const x=gl.createShader(t);gl.shaderSource(x,'#version 300 es\nprecision highp float;'+s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));gl.attachShader(p,x)}gl.bindAttribLocation(p,0,'p');gl.bindAttribLocation(p,1,'n');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i--;){const a=gl.getActiveUniform(p,i).name;u[a]=gl.getUniformLocation(p,a)}return{p,u}};
-let S,P;try{
-S=prog('in vec4 p;out vec2 q;void main(){q=p.xy;gl_Position=vec4(p.xy,.9999,1.);}',`in vec2 q;out vec4 o;uniform float T,asp,hz;uniform vec2 sn;
-float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
-float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
-float fb(vec2 p,float d){float a=.5,s=0.,w=0.;for(int i=0;i<7;i++){float k=a*smoothstep(30.,8.,d*float(i)*.62);s+=k*ns(p);w+=k;p=mat2(1.6,1.2,-1.2,1.6)*p+7.;a*=.5;}return s/w;}
-void main(){float y=q.y-hz;vec3 zen=vec3(.03,.12,.42),mid=vec3(.13,.40,.86),hor=vec3(.80,.90,1.);float u=max(0.,y);
- vec3 c=mix(hor,mix(mid,zen,smoothstep(.15,1.35,u)),1.-exp(-u*4.2));vec2 sp=(q-sn)*vec2(asp,1.);float sd=length(sp);c+=vec3(1.,.95,.82)*(.55*exp(-sd*3.2)+.5*exp(-sd*13.));
- if(y<.02){float d=.62/max(.02,.03-y);vec2 w=vec2(q.x*asp*d*.62,d)+T*vec2(.16,-.12);float n=fb(w*1.9,d),m=fb(w*1.9+vec2(.13,.11),d),k=smoothstep(.38,.56,n);
-  vec3 sea=mix(vec3(.05,.21,.55),vec3(.16,.42,.82),smoothstep(0.,14.,d)),cl=mix(vec3(.52,.66,.90),vec3(1.),clamp(.62+(n-m)*4.2+(n-.5)*.7,0.,1.));
-  vec3 g=mix(sea,cl,k);g=mix(g,hor,1.-exp(-max(0.,d-2.)*.085));c=mix(g,c,smoothstep(-.012,.012,y));}
- o=vec4(c,1.);}`);
-P=prog(`in vec4 p;in vec3 n;uniform mat4 VP,R;uniform float bend;out vec3 l,w,m;flat out float id;
+window.JetKit={vs:`in vec4 p;in vec3 n;uniform mat4 VP,R;uniform float bend;out vec3 l,w,m;flat out float id;
 void main(){vec3 q=p.xyz;float z=abs(q.z);id=p.w;l=q;vec3 k=n;if(p.w>.5&&p.w<3.5){float e=max(0.,z-.045);q.y+=bend*e*e;k.z-=2.*bend*e*sign(q.z)*k.y;}w=(R*vec4(q,1.)).xyz;m=mat3(R)*k;gl_Position=VP*vec4(w,1.);}`,
-`in vec3 l,w,m;flat in float id;out vec4 o;uniform vec3 C,L;
+fs:`in vec3 l,w,m;flat in float id;out vec4 o;uniform vec3 C,L;
 float box(vec2 p,vec2 b,float r){vec2 d=abs(p)-b+r;return length(max(d,0.))+min(max(d.x,d.y),0.)-r;}
 float on(float d){float a=fwidth(d)*.8+1e-6;return 1.-smoothstep(-a,a,d);}
 void main(){vec3 v=normalize(C-w),n=normalize(m);if(dot(n,v)<0.)n=-n;vec3 W=vec3(.955,.965,.985),B=vec3(.075,.27,.72),Y=vec3(1.,.74,.16),K=vec3(.035,.06,.12),c=W;float gloss=.5,ao=1.;
@@ -34,9 +20,10 @@ void main(){vec3 v=normalize(C-w),n=normalize(m);if(dot(n,v)<0.)n=-n;vec3 W=vec3
  float d=max(0.,dot(n,L)),up=n.y*.5+.5;vec3 amb=mix(vec3(.60,.69,.84),vec3(.36,.52,.86),up)*.80;vec3 r=reflect(-v,n);float fr=pow(1.-max(0.,dot(n,v)),4.);
  vec3 env=mix(vec3(.90,.94,1.),mix(vec3(.62,.80,1.),vec3(.10,.30,.75),smoothstep(0.,.8,r.y)),smoothstep(-.06,.08,r.y));
  vec3 e=c*(amb*ao+vec3(1.,.95,.86)*d*.86*mix(.75,1.,ao));e=mix(e,env,(.05+.55*fr)*min(1.,gloss*1.3));e+=vec3(1.,.96,.88)*pow(max(0.,dot(r,L)),70.)*gloss*.9;
- o=vec4(e,1.);}`)}catch(e){console.error(e);return null}
+ o=vec4(e,1.);}`,
+mesh(k0){
 // surfaces: f(u,v) gives a place, normals come from its neighbours
-const A=[];const surf=(id,nu,nv,f)=>{const G=[];for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=i/nu,v=j/nv,e=1e-3,a=f(Math.min(1,u+e),v),b=f(Math.max(0,u-e),v),c=f(u,v+e),d=f(u,v-e),x=a.map((k,q)=>k-b[q]),y=c.map((k,q)=>k-d[q]);let n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],m=Math.hypot(...n);n=m>1e-12?n.map(k=>k/m):[1,0,0];G.push([...f(u,v),id,...n])}
+const A=[];const surf=(id,nu,nv,f)=>{nu=Math.max(3,Math.round(nu*k0));nv=Math.max(8,Math.round(nv*k0));const G=[];for(let i=0;i<=nu;i++)for(let j=0;j<=nv;j++){const u=i/nu,v=j/nv,e=1e-3,a=f(Math.min(1,u+e),v),b=f(Math.max(0,u-e),v),c=f(u,v+e),d=f(u,v-e),x=a.map((k,q)=>k-b[q]),y=c.map((k,q)=>k-d[q]);let n=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]],m=Math.hypot(...n);n=m>1e-12?n.map(k=>k/m):[1,0,0];G.push([...f(u,v),id,...n])}
  const w=nv+1;for(let i=0;i<nu;i++)for(let j=0;j<nv;j++){const a=G[i*w+j],b=G[i*w+j+1],c=G[(i+1)*w+j],d=G[(i+1)*w+j+1];A.push(...a,...c,...b,...b,...c,...d)}};
 const mix=(a,b,t)=>a+(b-a)*t,TAU=Math.PI*2;
 // body
@@ -55,7 +42,24 @@ for(const s of[1,-1]){
  surf(5,24,28,(u,v)=>{const[x,y]=foil(v,.1),ch=mix(.098,.036,u);return[-.385-.092*u-x*ch,.026+.016*u+y*ch,s*(.008+.158*u)]})}
 surf(4,28,32,(u,v)=>{const[x,y]=foil(v,.1),ch=mix(.158,.062,Math.pow(u,.85));return[-.318-.135*u-x*ch,.034+.158*u,y*ch]});
 surf(4,10,20,(u,v)=>{const[x,y]=foil(v,.1);return[-.24-.085*u-x*.2*(1-u*.4),.036+.03*u,y*.07]});
-const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(A),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,28,16);const N=A.length/7;A.length=0;
+return new Float32Array(A)}};
+window.Jet=function(cv,opt={}){
+const gl=cv.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true,powerPreference:'low-power'});if(!gl)return null;
+const prog=(v,f)=>{const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const x=gl.createShader(t);gl.shaderSource(x,'#version 300 es\nprecision highp float;'+s);gl.compileShader(x);if(!gl.getShaderParameter(x,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(x));gl.attachShader(p,x)}gl.bindAttribLocation(p,0,'p');gl.bindAttribLocation(p,1,'n');gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));const u={};for(let i=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i--;){const a=gl.getActiveUniform(p,i).name;u[a]=gl.getUniformLocation(p,a)}return{p,u}};
+let S,P;try{
+S=prog('in vec4 p;out vec2 q;void main(){q=p.xy;gl_Position=vec4(p.xy,.9999,1.);}',`in vec2 q;out vec4 o;uniform float T,asp,hz;uniform vec2 sn;
+float h2(vec2 p){p=fract(p*vec2(.1031,.1030));p+=dot(p,p.yx+33.33);return fract((p.x+p.y)*p.x);}
+float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*f*(f*(f*6.-15.)+10.);return mix(mix(h2(i),h2(i+vec2(1,0)),f.x),mix(h2(i+vec2(0,1)),h2(i+1.),f.x),f.y);}
+float fb(vec2 p,float d){float a=.5,s=0.,w=0.;for(int i=0;i<7;i++){float k=a*smoothstep(30.,8.,d*float(i)*.62);s+=k*ns(p);w+=k;p=mat2(1.6,1.2,-1.2,1.6)*p+7.;a*=.5;}return s/w;}
+void main(){float y=q.y-hz;vec3 zen=vec3(.03,.12,.42),mid=vec3(.13,.40,.86),hor=vec3(.80,.90,1.);float u=max(0.,y);
+ vec3 c=mix(hor,mix(mid,zen,smoothstep(.15,1.35,u)),1.-exp(-u*4.2));vec2 sp=(q-sn)*vec2(asp,1.);float sd=length(sp);c+=vec3(1.,.95,.82)*(.55*exp(-sd*3.2)+.5*exp(-sd*13.));
+ if(y<.02){float d=.62/max(.02,.03-y);vec2 w=vec2(q.x*asp*d*.62,d)+T*vec2(.16,-.12);float n=fb(w*1.9,d),m=fb(w*1.9+vec2(.13,.11),d),k=smoothstep(.38,.56,n);
+  vec3 sea=mix(vec3(.05,.21,.55),vec3(.16,.42,.82),smoothstep(0.,14.,d)),cl=mix(vec3(.52,.66,.90),vec3(1.),clamp(.62+(n-m)*4.2+(n-.5)*.7,0.,1.));
+  vec3 g=mix(sea,cl,k);g=mix(g,hor,1.-exp(-max(0.,d-2.)*.085));c=mix(g,c,smoothstep(-.012,.012,y));}
+ o=vec4(c,1.);}`);
+P=prog(JetKit.vs,JetKit.fs)}catch(e){console.error(e);return null}
+const A=JetKit.mesh(1);
+const vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,A,gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,28,0);gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,3,gl.FLOAT,false,28,16);const N=A.length/7;
 const qd=gl.createVertexArray();gl.bindVertexArray(qd);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,0,1,3,-1,0,1,-1,3,0,1]),gl.STATIC_DRAW);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);
 const nor=a=>{const l=Math.hypot(...a);return a.map(x=>x/l)},cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches;let load=1,shake=0,b=.32,bv=0,sh=0,T=0,last=0,vis=false,raf=0;
