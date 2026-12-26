@@ -87,5 +87,5 @@ fr:['fr/peur-en-avion/','Peur de l’avion : ce qui aide avant et pendant le vol
  ['Quand ça secoue',['Vérifiez que votre ceinture est bien serrée. Vous avez déjà fait le plus utile.','Ne luttez pas contre la peur. Dites-vous ce qui se passe : c’est de l’air en mouvement, et l’avion est fait pour cela.','Pendant quelques minutes, expirez lentement, plus longtemps que vous n’inspirez.','Regardez l’équipage. S’il continue à travailler, c’est la routine pour lui. S’il s’assoit, il suit simplement les règles.']],
  ['Alcool et médicaments',['Beaucoup y ont recours, mais ils peuvent gêner l’apprentissage. Parlez à un médecin avant de prendre un médicament pour un vol, et ne le mélangez pas avec de l’alcool.']],
  ['Quand demander de l’aide',['Si vous renoncez à des voyages qui vous tiennent à cœur ou si vous avez des crises de panique, parlez-en à un médecin ou à un thérapeute. Cette page donne des informations générales et ne remplace pas leur avis.']]]]}];
-G.push(require('./rights.js').G);
+G.push(require('./rights.js').G,require('./causes.js').G);
 module.exports={TR,FN,G,SRC,MORE};
