@@ -37,6 +37,9 @@ jobs:
             gh release create counter open.txt flight.txt share.txt --title "Visit counter" --notes "Downloads of these tiny files count visits to the website, without cookies. Nothing to use here."
           fi
           node stats.js
+      - name: Weekly accuracy results
+        run: |
+          if git fetch -q origin accuracy && git show FETCH_HEAD:accuracy.json > /tmp/a.json && node -e "if(!JSON.parse(require('fs').readFileSync('/tmp/a.json')).length)process.exit(1)"; then cp /tmp/a.json accuracy.json; else echo "using the file in the repository"; fi
       - name: Build the website for Cloudflare Pages, which publishes the branch "web"
         run: |
           SITE_URL=https://turbulence-forecast.pages.dev/ node build-site.js

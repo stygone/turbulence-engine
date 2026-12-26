@@ -1,16 +1,26 @@
 name: validate
 on:
   workflow_dispatch:
-  push:
-    paths: [engine.js, validate.js, .github/workflows/validate.yml]
+  schedule:
+    - cron: '40 4 * * 1'
 permissions:
-  contents: read
+  contents: write
 jobs:
   check:
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node validate.js 6 24,48,72,96,120
+      - name: Earlier results
+        run: git fetch -q origin accuracy && git show FETCH_HEAD:accuracy.json > accuracy.json || echo "first run, starting from the file in the repository"
+      - run: node validate.js 7 24,48,72,96 accuracy.json
+      - name: Keep the result on the branch "accuracy", which the website reads
+        run: |
+          mkdir keep && cp accuracy.json keep/ && cd keep && git init -q -b accuracy
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add . && git commit -qm "Accuracy $(date -u +%F)"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" accuracy

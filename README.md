@@ -8,7 +8,7 @@ World forecast of turbulence at cruising altitude, calculated from the open NOAA
 https://turbulence-forecast.pages.dev/ shows the forecast for any flight, in English, Polish, German, Spanish and French. `site/` holds the page, `build-site.js` builds it.
 
 ## Data
-The newest forecast is on the [`data`](../../tree/data) branch: `index.json` plus one file per time step (every 3 hours, 48 hours ahead).
+The newest forecast is on the [`data`](../../tree/data) branch: `index.json` plus one file per time step (every 3 hours for two days, then every 6 hours, more than four days ahead).
 Each `.bin.gz` holds one byte per point (value / 250 = score from 0 to 1): flight levels 300, 340 and 380, rows from 90°N to 90°S, columns from 0°E to 359°E, 1° apart.
 
 The score ranks places from calm to rough. It is **not** the chance that your flight will be bumpy.
