@@ -11,12 +11,12 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      matrix: { part: [0,1,2,3,4,5,6,7,8,9] }
+      matrix: { part: [0,1,2,3,4] }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: cd research && node evaluate.js ${{ matrix.part }} 10
+      - run: cd research && node evaluate-storms.js ${{ matrix.part }} 5
       - uses: actions/upload-artifact@v4
         with: { name: 'eval-${{ matrix.part }}', path: 'research/*-${{ matrix.part }}.*' }
   hand-over:
