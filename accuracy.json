@@ -1,55 +1,56 @@
 [
  {
   "24": {
-   "rough": 1467,
-   "light": 1554,
-   "calm": 876,
-   "auc": 0.795
+   "rough": 10412,
+   "light": 15847,
+   "calm": 7638,
+   "auc": 0.831
   },
   "48": {
-   "rough": 1467,
-   "light": 1554,
-   "calm": 876,
-   "auc": 0.786
+   "rough": 10412,
+   "light": 15847,
+   "calm": 7638,
+   "auc": 0.802
   },
   "72": {
-   "rough": 1467,
-   "light": 1554,
-   "calm": 876,
-   "auc": 0.773
+   "rough": 10412,
+   "light": 15847,
+   "calm": 7638,
+   "auc": 0.781
   },
   "96": {
-   "rough": 1467,
-   "light": 1554,
-   "calm": 876,
-   "auc": 0.761
+   "rough": 10412,
+   "light": 15847,
+   "calm": 7638,
+   "auc": 0.753
   },
-  "from": "2026-12-20",
-  "to": "2026-12-25",
-  "tuned": true,
+  "from": "2026-08-17",
+  "to": "2026-12-19",
+  "days": 63,
+  "heldout": true,
   "out24": {
-   "rough": 54,
-   "light": 41,
-   "calm": 38,
-   "auc": 0.698
+   "rough": 376,
+   "light": 468,
+   "calm": 254,
+   "auc": 0.794
   },
   "out48": {
-   "rough": 54,
-   "light": 41,
-   "calm": 38,
-   "auc": 0.702
+   "rough": 376,
+   "light": 468,
+   "calm": 254,
+   "auc": 0.792
   },
   "out72": {
-   "rough": 54,
-   "light": 41,
-   "calm": 38,
-   "auc": 0.717
+   "rough": 376,
+   "light": 468,
+   "calm": 254,
+   "auc": 0.75
   },
   "out96": {
-   "rough": 54,
-   "light": 41,
-   "calm": 38,
-   "auc": 0.692
+   "rough": 376,
+   "light": 468,
+   "calm": 254,
+   "auc": 0.722
   }
  }
 ]

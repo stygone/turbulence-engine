@@ -1,0 +1,17 @@
+name: research
+on:
+  push:
+    branches: [next]
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: time node build.js
+      - run: |
+          cd out && git init -q -b research-data && git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add . && git commit -qm "Temporary" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" research-data

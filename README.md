@@ -13,9 +13,15 @@ Each `.bin.gz` holds one byte per point (value / 250 = score from 0 to 1): fligh
 
 The score ranks places from calm to rough. It is **not** the chance that your flight will be bumpy.
 
+`s###.bin.gz` holds thunderstorm areas on the same grid, one byte per point (value / 250 = chance that an airport there reports thunder within 45 minutes).
+
+## The model
+`model.js` works out about 80 measures of wind, stability, humidity, clouds and terrain from GFS and hands them to two sets of decision trees: `model-turbulence.json`, learned from 217,000 pilot reports of 2025 and 2026, and `model-storms.json`, learned from a million airport weather reports. `research/` holds the scripts that collected the data and tested the result.
+
 ## How well does it work?
-First check: 4,620 pilot reports over North America, 20 to 25 December 2026, forecasts 9 to 18 hours ahead, each day scored by a model that had not seen it. Telling moderate or stronger turbulence from calm air: AUC 0.82 (0.5 is guessing, 1 is perfect).
-Not covered: thunderstorms and mountain waves. Other regions and seasons are not well tested yet. `validate.js` repeats the comparison.
+Tested on 63 days, August to December 2026, that the model had not seen: 33,897 pilot reports, mostly over North America. Telling moderate or stronger turbulence from calm air: AUC 0.83, 0.80, 0.78 and 0.75 one to four days ahead (0.5 is guessing, 1 is perfect). Outside North America 0.79 to 0.72, with few reports.
+Thunder at airports worldwide on 49 days, April to December 2026: AUC 0.90, 0.89, 0.88 and 0.86.
+Not covered: climb and landing, single storms. `validate.js` repeats the turbulence test every Monday.
 
 ## Sources
-Weather model: NOAA/NCEP Global Forecast System. Pilot reports: NOAA Aviation Weather Center. Not affiliated with or endorsed by NOAA.
+Weather model: NOAA/NCEP Global Forecast System. Pilot reports: NOAA Aviation Weather Center; past pilot and airport reports: Iowa Environmental Mesonet of Iowa State University. Not affiliated with or endorsed by NOAA.
