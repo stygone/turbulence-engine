@@ -4,7 +4,7 @@ const BASE='https://noaa-gfs-bdp-pds.s3.amazonaws.com/';
 const LEVELS=[150,200,250,300,350,400,450,500], VARS=['UGRD','VGRD','TMP','HGT'];
 const p=(n,l=2)=>String(n).padStart(l,'0');
 function url(cycle,f,res='0p50'){const d=new Date(cycle),h=p(d.getUTCHours());return `${BASE}gfs.${d.getUTCFullYear()}${p(d.getUTCMonth()+1)}${p(d.getUTCDate())}/${h}/atmos/gfs.t${h}z.pgrb2.${res}.f${p(f,3)}`}
-function parseIdx(t){const a=t.trim().split('\n').map(l=>l.split(':'));return a.map((x,i)=>({v:x[3],lev:x[4],from:+x[1],to:i+1<a.length?+a[i+1][1]-1:''}))}
+function parseIdx(t){const a=t.trim().split('\n').map(l=>l.split(':'));return a.map((x,i)=>({v:x[3],lev:x[4],t:x[5]||'',from:+x[1],to:i+1<a.length?+a[i+1][1]-1:''}))}
 function decode(buf){ // one GRIB2 message, data template 5.0 or 5.3
   const b=new Uint8Array(buf),dv=new DataView(buf);let o=16,g={},s5,s7;
   if(dv.getUint32(0)!==0x47524942)throw Error('not GRIB');
@@ -28,6 +28,10 @@ function decode(buf){ // one GRIB2 message, data template 5.0 or 5.3
   for(let i=0;i<N;i++)out[i]=(R+x[i]*E)*D; g.data=out;return g}
 async function load(cycle,f,res){const u=url(cycle,f,res),ix=parseIdx(await(await fetch(u+'.idx')).text()),F={};let bytes=0;
   await Promise.all(LEVELS.flatMap(l=>VARS.map(async v=>{const e=ix.find(e=>e.v===v&&e.lev===l+' mb');const r=await fetch(u,{headers:{Range:`bytes=${e.from}-${e.to}`}});if(r.status!==206)throw Error('http '+r.status);const a=await r.arrayBuffer();bytes+=a.byteLength;const g=decode(a);F.ni=g.ni;F.nj=g.nj;F[v+l]=g.data})));F.bytes=bytes;return F}
+// share of the sky covered by low and middle clouds, 0 to 1, every whole degree; null when the file has no such field
+async function clouds(cycle,f){const u=url(cycle,f),ix=parseIdx(await(await fetch(u+'.idx')).text()),got=[];
+  for(const[v,lev]of[['LCDC','low cloud layer'],['MCDC','middle cloud layer']]){const e=ix.find(e=>e.v===v&&e.lev===lev&&/fcst/.test(e.t))||ix.find(e=>e.v===v&&e.lev===lev);if(!e)continue;const r=await fetch(u,{headers:{Range:`bytes=${e.from}-${e.to}`}});if(r.status!==206)throw Error('http '+r.status);got.push(decode(await r.arrayBuffer()))}
+  if(!got.length)return null;const{ni}=got[0],k=ni/360,o=new Float32Array(360*181);for(let j=0;j<181;j++)for(let i=0;i<360;i++)o[j*360+i]=Math.max(...got.map(g=>Math.max(0,Math.min(100,g.data[j*k*ni+i*k]))))/100;return o}
 // indices for the layer between two neighbouring levels at one grid point (rows go from 90N to 90S)
 function indices(F,i,j,k){const {ni,nj}=F,d=360/ni,lat=90-j*d;j=Math.max(1,Math.min(nj-2,j));const A=LEVELS[k],B=LEVELS[k+1];
   const at=(v,ii,jj)=>{const q=jj*ni+((ii%ni)+ni)%ni;return(F[v+A][q]+F[v+B][q])/2},q=j*ni+((i%ni)+ni)%ni;
@@ -46,5 +50,5 @@ function sample(F,lat,lon,fl){const d=360/F.ni,P=flToMb(fl),i0=Math.round(((lon%
 const MODEL={b:-.7343,mu:[-4.9283,-9.6957,-14.6534,-1.2299,-10.6567,.8697,6.9642,2.5369,-.4421],sd:[.6293,.5664,1.0069,1.3526,.5958,.2869,8.9561,1.6638,.8377],w:[.4525,.128,.3752,-.1073,.2779,.0782,.0195,-.3836,.0599]};
 function score(x,fl){const f=[Math.log(x.S+1e-4),Math.log(x.DEF+1e-6),Math.log(x.TI1+1e-9),Math.log(x.iRi+1e-3),Math.log(x.DIV+1e-6),x.W/50,x.TI2*1e7,-x.N2*1e4,(fl-350)/50];
   let s=MODEL.b;f.forEach((v,i)=>s+=MODEL.w[i]*(v-MODEL.mu[i])/MODEL.sd[i]);return 1/(1+Math.exp(-s))}
-root.TE={score,url,parseIdx,decode,load,indices,sample,flToMb,LEVELS}})(typeof window==='undefined'?globalThis:window);
+root.TE={clouds,score,url,parseIdx,decode,load,indices,sample,flToMb,LEVELS}})(typeof window==='undefined'?globalThis:window);
 if(typeof module!=='undefined')module.exports=globalThis.TE;
