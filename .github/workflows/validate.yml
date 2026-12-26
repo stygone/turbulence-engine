@@ -2,7 +2,7 @@ name: validate
 on:
   workflow_dispatch:
   push:
-    paths: [engine.js, validate.js]
+    paths: [engine.js, validate.js, .github/workflows/validate.yml]
 permissions:
   contents: read
 jobs:
@@ -13,4 +13,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
-      - run: node validate.js 6 12,24,36,48
+      - run: node validate.js 6 24,48,72,96,120
