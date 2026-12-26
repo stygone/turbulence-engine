@@ -2,18 +2,16 @@ name: research
 on:
   push:
     branches: [research]
+permissions:
+  contents: write
+  actions: read
 jobs:
-  collect:
+  hand-over:
     runs-on: ubuntu-latest
-    timeout-minutes: 340
-    strategy:
-      fail-fast: false
-      max-parallel: 12
-      matrix: { part: [0,1,2,3,4,5,6,7,8,9,10,11] }
+    env: { GH_TOKEN: '${{ github.token }}' }
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - run: cd research && node collect.js ${{ matrix.part }} 12 && gzip -9 *.csv && ls -l
-      - uses: actions/upload-artifact@v4
-        with: { name: 'data-${{ matrix.part }}', path: research/*.csv.gz }
+      - run: |
+          gh run download 51958950889 -R ${{ github.repository }}
+          mkdir k && find . -name '*.csv.gz' -exec mv {} k/ \; && cd k && ls -l && git init -q -b research-data
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add . && git commit -qm "Temporary research data" && git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" research-data
