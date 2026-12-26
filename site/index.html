@@ -158,7 +158,7 @@ const SUNI='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-wi
 function sunLine(){const s=RT.sunshow(F,dep),p=el('p',{className:'sun'});if(!s)return p;const t=T.sunT;p.innerHTML=s.k==='dark'?MOON:SUNI;p.append(el('span',{},s.k==='set'||s.k==='rise'?dot(t[s.k](dur(s.m),s.right)):s.k==='day'?t.day(s.right):t[s.k]));return p}
 // the globe
 let GB=null;const rideIcon='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12-7.5z"/></svg>',backIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c-5 5-5 12 0 17M12 3.5c5 5 5 12 0 17"/></svg>';
-function area(){const g=$('globe'),W=g.clientWidth,H=g.clientHeight;if(innerWidth<1000)return{W,H,x:0,y:.06,r:1};const p=document.querySelector('.panel').getBoundingClientRect(),l=p.right-g.getBoundingClientRect().left,b=$('prof').parentNode.clientHeight*.86;return{W,H,x:(l+W)/W-1,y:b/H,r:(W-l)/H}}
+function area(){const g=$('globe'),W=g.clientWidth,H=g.clientHeight;if(innerWidth<1000)return{W,H,x:0,y:.17,r:1};const p=document.querySelector('.panel').getBoundingClientRect(),l=p.right-g.getBoundingClientRect().left,b=$('prof').parentNode.clientHeight*.86;return{W,H,x:(l+W)/W-1,y:b/H,r:(W-l)/H}}
 let mode='route',side=-1;const PLAY='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 4.5v15l12-7.5z"/></svg>',STOP='<svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 5h4.500v14H6zM13.500 5H18v14h-4.500z"/></svg>';
 function noGlobe(){$('hero').classList.add('nogl');document.querySelector('.sum').append($('share'))}
 // where the window stands: the middle of the free space
