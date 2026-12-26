@@ -22,6 +22,7 @@ vec4 air(vec3 w,float k,float fade){vec3 n=normalize(w);vec2 t=uv(n);float v=mix
  return vec4(c,a*mix(.13,.34,smoothstep(.36,.6,v))*mix(1.,.62,ch));}
 float cloud(vec3 q,float far){vec2 t=uv(q);float cv=mix(textureLod(ca,t,0.).r,textureLod(cb,t,0.).r,mx);if(cv<.05)return 0.;vec3 w=q+(vec3(texture(nz,q*.55).r,texture(nz,q*.55+.37).r,texture(nz,q*.55+.71).r)-.5)*.05;w+=(vec3(texture(nz,w*2.1+.2).r,texture(nz,w*2.1+.57).r,texture(nz,w*2.1+.91).r)-.5)*.016;
  float z=texture(nz,w*1.3).r*.34+texture(nz,w*2.9+.3).r*.25+texture(nz,w*6.3+.6).r*.18+mix(texture(nz,w*13.7).r,.5,far*.35)*.12+mix(texture(nz,w*29.+.4).r,.5,far*.8)*.07+mix(texture(nz,w*61.).r,.5,far)*.04;return smoothstep(.40,1.02,cv*.84+(z-.5)*1.25);}
+float cloudS(vec3 q){vec2 t=uv(q);float cv=mix(textureLod(ca,t,0.).r,textureLod(cb,t,0.).r,mx);if(cv<.05)return 0.;float z=texture(nz,q*1.3).r*.44+texture(nz,q*2.9+.3).r*.33+texture(nz,q*6.3+.6).r*.23;return smoothstep(.40,1.02,cv*.84+(z-.5)*1.25);}
 float field(vec3 w){vec2 t=uv(normalize(w));return mix(textureLod(ga,t,0.).r,textureLod(gb,t,0.).r,mx);}
 void main(){if(q.x*.5+.5<F.x){o=vec4(0.);return;}vec3 d=normalize(X*(q.x-H.x)*K.x+Y*(q.y-H.y)*K.y+Z);vec2 g=hit(d,1.);vec3 col=vec3(0.);float al=0.;
  float b=-dot(C,d);vec3 near=C+d*max(b,0.);float m=length(near);
@@ -32,12 +33,12 @@ void main(){if(q.x*.5+.5<F.x){o=vec4(0.);return;}vec3 d=normalize(X*(q.x-H.x)*K.
   vec3 mb=pow(textureLod(dt,uv(n),lod+dw).rgb,vec3(.70))*1.30;float lm=dot(mb,vec3(.3,.55,.15));vec3 gd=mix(vec3(lm),mb,.86)*vec3(.98,1.,1.05),sd0=mix(mb,mix(vec3(.05,.24,.66),vec3(.11,.38,.86),up),.42)*(.82+.3*up);
   gr=mix(gr,mix(gd*vec3(.10,.15,.30)+vec3(.012,.022,.06),gd*(.55+.62*up),day),dl);sea=mix(sea,mix(sd0*vec3(.10,.15,.30)+vec3(.006,.018,.06),sd0,day),dl);
   col=mix(sea,gr,w);float coast=1.-abs(l.r-.5)*2.;col=mix(col,mix(vec3(.25,.42,.8),vec3(.45,.65,.97),day),coast*mix(.45,.16,dl)*step(lod,3.));
-  float ff=clamp(px*g.x*420.,0.,1.),nd=max(.05,-dot(n,d));if(cl>0.){float cs=cloud(normalize(n+S*.012/max(.25,dot(n,S))),ff);col*=1.-cs*.42*cl*day;}
+  float ff=clamp(px*g.x*420.,0.,1.),nd=max(.05,-dot(n,d));if(cl>0.){float cs=day>.01?cloudS(normalize(n+S*.012/max(.25,dot(n,S)))):0.;col*=1.-cs*.42*cl*day;}
   col+=vec3(1.,.76,.40)*pow(l.g,1.15)*(1.-day)*2.1;vec3 r=reflect(d,n);float sp=max(0.,dot(r,S));col+=vec3(1.,.93,.80)*(pow(sp,90.)*.45+pow(sp,14.)*.10)*(1.-w)*day;
   float tw=exp(-pow((dot(n,S)-.03)/.10,2.));col+=vec3(.55,.20,.05)*tw*.20*dl;
   float rim=pow(1.-max(0.,-dot(n,d)),3.);col=mix(col,mix(vec3(.10,.26,.66),vec3(.55,.79,1.),day),rim*.78);
   float sd=length(n-P);col*=1.-shadow*.45*smoothstep(1.,.2,sd/(shadow*.05+1e-5));al=1.;
-  if(cl>0.){vec2 h=hit(d,1.0035);vec3 q3=normalize(C+d*h.x);float k=cloud(q3,ff);if(k>.004){float k2=cloud(normalize(q3+S*.010),ff),dy=smoothstep(-.12,.25,dot(q3,S)),li=clamp(.86+(k-k2)*.85,.55,1.08),tq=exp(-pow((dot(q3,S)-.04)/.11,2.));vec3 cc=mix(vec3(.10,.14,.28),vec3(1.),dy)*li;cc=mix(cc,vec3(1.,.66,.42)*li,tq*.45);col=mix(col,cc,min(1.,k*1.25)*cl*1.25*smoothstep(0.,.35,-dot(q3,d)));}}
+  if(cl>0.){vec2 h=hit(d,1.0035);vec3 q3=normalize(C+d*h.x);float k=cloud(q3,ff);if(k>.004){float k2=k+cloudS(normalize(q3+S*.012))-cloudS(q3),dy=smoothstep(-.12,.25,dot(q3,S)),li=clamp(.86+(k-k2)*.85,.55,1.08),tq=exp(-pow((dot(q3,S)-.04)/.11,2.));vec3 cc=mix(vec3(.10,.14,.28),vec3(1.),dy)*li;cc=mix(cc,vec3(1.,.66,.42)*li,tq*.45);col=mix(col,cc,min(1.,k*1.25)*cl*1.25*smoothstep(0.,.35,-dot(q3,d)));}}
   if(sl>0.){vec2 h=hit(d,1.004);vec3 q3=normalize(C+d*h.x);vec2 t=uv(q3);float sv=mix(textureLod(sa,t,0.).r,textureLod(sb,t,0.).r,mx);if(sv>.1){float z=texture(nz,q3*3.1+.2).r*.45+texture(nz,q3*8.3).r*.33+texture(nz,q3*21.).r*.22,k=smoothstep(.17,.42,sv+(z-.5)*.34),core=smoothstep(.34,.62,sv+(z-.5)*.4);
    vec3 gq=q3*26.,id=floor(gq);float rr=length(gq-id-.5);float rn=fract(sin(dot(id,vec3(12.9898,78.233,37.719)))*43758.5453),fl=pow(max(0.,sin(T*(1.1+rn*1.7)+rn*60.)),60.)*step(.45,rn);col=mix(col,mix(vec3(.50,.30,.98),vec3(.80,.62,1.),core),k*.74*smoothstep(0.,.3,-dot(q3,d)));col+=vec3(.80,.72,1.)*fl*k*(exp(-rr*rr*16.)*1.5+exp(-rr*3.5)*.35)*smoothstep(.5,.25,max(max(abs(gq-id-.5).x,abs(gq-id-.5).y),abs(gq-id-.5).z));}}}
  else{float day=smoothstep(-.3,.3,dot(normalize(near),S));float a=exp(-(m-1.)*26.)*.75*step(0.,b)*mix(.5,1.,day);col=mix(vec3(.25,.45,.95),vec3(.72,.88,1.),day)*a;al=a;}
@@ -174,7 +175,7 @@ function draw(now){if(seat&&route)return drawSeat(now);size();camera();const T=c
 function tick(now){raf=0;if(only||!vis||document.hidden)return;const dt=now-last;let busy=false;
  if(goal){const k=calm?1:1-Math.exp(-Math.min(60,dt)/230);view.t=slerp(view.t,goal.t,k);for(const q of['d','tilt','turn','lift'])view[q]+=(goal[q]-view[q])*k;busy=true;if(dot(view.t,goal.t)>.9999999&&Math.abs(view.d-goal.d)<.0005&&Math.abs(view.turn-goal.turn)<.001)goal=null}
  if(chase!==chaseGoal){const s=calm?1:Math.min(60,dt)/1300;chase=chaseGoal>chase?Math.min(chaseGoal,chase+s):Math.max(chaseGoal,chase-s);busy=true}
- if(dayT>0&&performance.now()-dayT<1e3)busy=true;if(calm?dirty||busy:dt>22||busy||dirty){dirty=false;const a=performance.now();draw(now);last=now;if(dt<400&&dt>46){if(++slow>14&&scale>.7){scale*=.78;slow=0}}else slow=Math.max(0,slow-1)}
+ if(dayT>0&&performance.now()-dayT<1e3)busy=true;if(calm?dirty||busy:dt>22||busy||dirty){dirty=false;const a=performance.now();draw(now);last=now;if(dt<400&&dt>32){if(++slow>10&&scale>.5){scale*=.8;slow=0}}else slow=Math.max(0,slow-1)}
  if(!calm||busy||dirty)raf=requestAnimationFrame(tick)}
 const wake=()=>{dirty=true;if(!raf)raf=requestAnimationFrame(tick)};
 new IntersectionObserver(e=>{vis=e[0].isIntersecting;if(vis)wake()},{rootMargin:'60px'}).observe(cv);document.addEventListener('visibilitychange',wake);new ResizeObserver(wake).observe(cv);
