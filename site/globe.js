@@ -31,7 +31,7 @@ void main(){if(q.x*.5+.5<F.x){o=vec4(0.);return;}vec3 d=normalize(X*(q.x-H.x)*K.
   col+=vec3(1.,.78,.42)*l.g*(1.-day)*1.7;vec3 r=reflect(d,n);col+=vec3(1.,.95,.85)*pow(max(0.,dot(r,S)),60.)*(1.-w)*.35*day;
   float rim=pow(1.-max(0.,-dot(n,d)),3.);col=mix(col,mix(vec3(.14,.3,.7),vec3(.62,.82,1.),day),rim*.75);
   float sd=length(n-P);col*=1.-shadow*.45*smoothstep(1.,.2,sd/(shadow*.05+1e-5));al=1.;
-  if(cl>0.){vec2 h=hit(d,1.0035);vec3 q3=normalize(C+d*h.x);vec2 t=uv(q3);float cv=mix(textureLod(ca,t,0.).r,textureLod(cb,t,0.).r,mx),z=texture(nz,q3*9.).r*.5+texture(nz,q3*31.).r*.3+texture(nz,q3*83.).r*.2,k=smoothstep(.42,1.,cv*.86+(z-.5)*.75)*cl;float dy=smoothstep(-.12,.25,dot(q3,S));col=mix(col,mix(vec3(.2,.26,.45),vec3(1.),dy),k*smoothstep(0.,.35,-dot(q3,d)));}}
+  if(cl>0.){vec2 h=hit(d,1.0035);vec3 q3=normalize(C+d*h.x);vec2 t=uv(q3);float cv=mix(textureLod(ca,t,0.).r,textureLod(cb,t,0.).r,mx),ff=clamp(px*g.x*260.,0.,1.),z=texture(nz,q3*7.).r*.52+texture(nz,q3*19.).r*.32+mix(texture(nz,q3*47.).r,.5,ff)*.16,k=smoothstep(.40,1.05,cv*.9+(z-.5)*.62)*cl;float dy=smoothstep(-.12,.25,dot(q3,S));col=mix(col,mix(vec3(.2,.26,.45),vec3(1.),dy),k*smoothstep(0.,.35,-dot(q3,d)));}}
  else{float day=smoothstep(-.3,.3,dot(normalize(near),S));float a=exp(-(m-1.)*26.)*.75*step(0.,b)*mix(.5,1.,day);col=mix(vec3(.25,.45,.95),vec3(.72,.88,1.),day)*a;al=a;}
  float top=0.;if(haze>0.){for(int i=0;i<3;i++){vec2 h=hit(d,1.006+haze*float(i)*.5);float t=h.x>0.?h.x:h.y;if(t>0.)top=max(top,field(C+d*t));}}
  if(top>.2){const int N=13;float jt=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))));vec3 c=vec3(0.);float a=0.;
@@ -186,7 +186,3 @@ const api={wake,project,V,
  model(bend,turn,pitch=.12){size();const w=cv.width,h=cv.height;gl.viewport(0,0,w,h);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);const f=.122,ky=w/h>1.9?f:f*1.9/(w/h),kx=ky*w/h,ne=.1,fa=9,A=(fa+ne)/(ne-fa),B=2*fa*ne/(ne-fa),C=[2.55*Math.cos(pitch),2.55*Math.sin(pitch),0],Z=nor(mul(C,-1)),X=nor(cross(Z,[0,1,0])),Y=cross(X,Z),o=v=>-dot(v,C),x=mul(X,1/kx),y=mul(Y,1/ky);gl.useProgram(M.p);const u=M.u;gl.uniformMatrix4fv(u.VP,false,[x[0],y[0],-A*Z[0],Z[0],x[1],y[1],-A*Z[1],Z[1],x[2],y[2],-A*Z[2],Z[2],o(x),o(y),-A*o(Z)+B,o(Z)]);
   gl.uniform3fv(u.C,C);gl.uniform3fv(u.S,nor([.5,1,.35]));gl.uniform1f(u.free,1);gl.uniform2f(u.F,-2,-1);gl.uniform1f(u.W,w);gl.uniform3f(u.tint,1,1,1);gl.uniform1f(u.lit,1);gl.uniform3f(u.O,0,-.05-bend*.05,0);gl.uniform3f(u.A,Math.cos(turn),0,Math.sin(turn));gl.uniform3f(u.B,0,1,0);gl.uniform3f(u.G,-Math.sin(turn),0,Math.cos(turn));gl.uniform1f(u.s,1);gl.uniform1f(u.bend,bend);gl.disable(gl.BLEND);gl.bindVertexArray(plane.v);gl.drawArrays(gl.TRIANGLES,0,plane.n)}};
 return api};
-
-// the plane whose wings bend with the load: Jet(canvas) gives a function that takes the load in g
-window.Jet=function(cv){const G=Globe(cv,{only:true});if(!G)return null;let b=.16,to=.16,v=0,r=0,l=0;const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,go=n=>{const d=Math.min(.03,(n-l)/1000);l=n;v+=((to-b)*140-v*7)*d;b+=v*d;G.model(b,-.5);r=Math.abs(to-b)+Math.abs(v)>.0015?requestAnimationFrame(go):0};new ResizeObserver(()=>G.model(b,-.5)).observe(cv);
-return g=>{to=g*.16;if(calm){b=to;G.model(b,-.5);return}if(!r){l=performance.now();r=requestAnimationFrame(go)}}};
