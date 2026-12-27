@@ -1,7 +1,9 @@
 name: forecast
 on:
   schedule:
+    # GitHub often starts these hours late or drops them, so ask eight times a day; the job "due" stops when there is no newer model run
     - cron: '23 5,11,17,23 * * *'
+    - cron: '53 0,6,12,18 * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -12,7 +14,20 @@ permissions:
   id-token: write
 concurrency: forecast
 jobs:
+  due:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      yes: ${{ steps.due.outputs.yes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - id: due
+        run: if [ "${{ github.event_name }}" = schedule ]; then node due.js; else echo "yes=true" >> "$GITHUB_OUTPUT"; fi
   build:
+    needs: due
+    if: needs.due.outputs.yes == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment:
