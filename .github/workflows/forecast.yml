@@ -7,7 +7,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['site/**', '*.js', '.github/workflows/forecast.yml']
+    paths: ['site/**', '*.js', 'year-*.json', '.github/workflows/forecast.yml']
 permissions:
   contents: write
   pages: write
