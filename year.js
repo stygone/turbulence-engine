@@ -33,8 +33,10 @@ function season(M){if(!M||M.some(v=>v===null))return null;const hi=Math.max(...M
 const REGION={na:'US CA MX PR CU DO',eu:'GB FR DE ES IT IE PT TR PL IS NL GR SE DK NO FI AT CH',as:'JP KR SG HK IN TH CN PH MV LK ID MY TW VN',sa:'BR CO PE AR CL PA CW',oc:'AU NZ FJ',af:'ZA RE MA CI EG KE ET NG',me:'AE QA IL SA'},OF={};for(const r in REGION)for(const c of REGION[r].split(' '))OF[c]=r;
 // na, eu, as, sa, oc: both ends there; atl: North America and Europe; other routes have no list of their own. Hawaii and the Canaries count with their country
 const region=(x,AIR)=>{const[p,q]=[x.a,x.b].map(c=>OF[AIR.find(a=>a[0]===c)[3]]);if(!p||!q)throw Error('region of '+x.k);return p===q?(['na','eu','as','sa','oc'].includes(p)?p:null):[p,q].sort().join()==='eu,na'?'atl':null};
-const csv=Y=>['airport_1,airport_2,rough_share_percent,rough_minutes_average,flight_minutes,departures_with_10_rough_minutes_percent,'+['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].join(),...rows(Y).map(x=>[x.a,x.b,(x.share*100).toFixed(1),x.min,x.tot,(x.hit*100).toFixed(0),...x.months.map(v=>v===null?'':(v*100).toFixed(1))].join())].join('\n')+'\n';
-module.exports={PAIRS,ROUGH,source,collect,merge,rows,season,region,csv,monthRange};
+// months are named only where pilot reports allow a check: at least one end in North America or Europe (elsewhere the winter values look too low)
+const monthsOK=(x,AIR)=>[x.a,x.b].some(c=>['na','eu'].includes(OF[AIR.find(a=>a[0]===c)[3]]));
+const csv=(Y,AIR)=>['airport_1,airport_2,rough_share_percent,rough_minutes_average,flight_minutes,departures_with_10_rough_minutes_percent,'+['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'].join(),...rows(Y).map(x=>[x.a,x.b,(x.share*100).toFixed(1),x.min,x.tot,(x.hit*100).toFixed(0),...x.months.map(v=>v===null||AIR&&!monthsOK(x,AIR)?'':(v*100).toFixed(1))].join())].join('\n')+'\n';
+module.exports={PAIRS,ROUGH,source,collect,merge,rows,season,region,monthsOK,csv,monthRange};
 if(require.main===module)(async()=>{const[,,what,ys,ms]=process.argv,y=+ys,AIR=JSON.parse(fs.readFileSync('site/airports.json'));if(!(y>2020&&y<2100))throw Error('year?');
   if(what==='collect'){const M=require('./model.js'),T=require('./engine.js'),{grids,FL,NI,NJ}=require('./build.js'),m=+ms;if(!(m>=1&&m<=12))throw Error('month?');
     const has=async(c,f)=>{for(let i=0;i<3;i++){try{const r=await fetch(T.url(c,f)+'.idx',{method:'HEAD'});if(r.ok)return true;if(r.status===404||r.status===403)return false}catch(e){}await new Promise(r=>setTimeout(r,3000))}return false};
