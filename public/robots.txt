@@ -1,0 +1,5 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Sitemap: https://turbulence-forecast.pages.dev/sitemap.xml
+Sitemap: https://turbulence-forecast.pages.dev/sitemap-main.xml
